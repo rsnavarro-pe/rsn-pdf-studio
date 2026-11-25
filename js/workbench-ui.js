@@ -49,11 +49,28 @@ export function isInspectorCollapsed() {
 }
 
 export function closeAllDropdowns() {
-  document.querySelectorAll('.craft-dd-wrap.open').forEach((w) => w.classList.remove('open'));
+  document.querySelectorAll('.craft-dd-wrap.open').forEach((w) => {
+    w.classList.remove('open');
+    w.querySelector('.craft-top-tab')?.setAttribute('aria-expanded', 'false');
+  });
 }
 
+function setNavDrawerOpen(open) {
+  const drawer = document.getElementById('craft-nav-drawer');
+  const backdrop = document.getElementById('craft-nav-drawer-backdrop');
+  const toggle = document.getElementById('btn-nav-drawer');
+  if (!drawer) return;
+  drawer.classList.toggle('open', open);
+  drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (backdrop) backdrop.classList.toggle('hidden', !open);
+  if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) document.getElementById('btn-nav-drawer-close')?.focus();
+}
+
+export function closeNavDrawer() { setNavDrawerOpen(false); }
+
 export function openHubWithFilter(filter = 'all', query = '') {
-  closeAllDropdowns();
+  closeNavDrawer();
   const modal = document.getElementById('tools-modal');
   if (!modal) return;
   modal.classList.remove('hidden');
@@ -85,16 +102,47 @@ export function initWorkbenchUI(ensurePdfLoadedFn) {
     if (toggleDropdownWrap) {
       const wasOpen = toggleDropdownWrap.classList.contains('open');
       closeAllDropdowns();
-      if (!wasOpen) toggleDropdownWrap.classList.add('open');
+      if (!wasOpen) {
+        toggleDropdownWrap.classList.add('open');
+        toggleDropdownWrap.querySelector('.craft-top-tab')?.setAttribute('aria-expanded', 'true');
+      }
     }
   };
 
-  // 5 Main Category Tabs -> switch category AND toggle dropdown menu
+  // Slide-over drawer toggle, backdrop, close button & Escape key
+  document.getElementById('btn-nav-drawer')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const drawer = document.getElementById('craft-nav-drawer');
+    setNavDrawerOpen(!drawer?.classList.contains('open'));
+  });
+  document.getElementById('btn-nav-drawer-close')?.addEventListener('click', closeNavDrawer);
+  document.getElementById('craft-nav-drawer-backdrop')?.addEventListener('click', closeNavDrawer);
+
+  // Collapsible subcategory groups inside drawer with ^ chevron
+  document.querySelectorAll('#craft-nav-drawer .craft-dd-group-title').forEach((titleEl) => {
+    if (titleEl.querySelector('.craft-dd-group-chevron')) return;
+    const chev = document.createElement('span');
+    chev.className = 'craft-dd-group-chevron';
+    chev.setAttribute('aria-hidden', 'true');
+    chev.textContent = '^';
+    titleEl.appendChild(chev);
+    titleEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const collapsed = titleEl.classList.toggle('is-collapsed');
+      let sib = titleEl.nextElementSibling;
+      while (sib && !sib.classList.contains('craft-dd-group-title')) {
+        sib.classList.toggle('dd-item-hidden', collapsed);
+        sib = sib.nextElementSibling;
+      }
+    });
+  });
+
+  // 5 Main Category Tabs -> switch category AND toggle accordion section
   document.querySelectorAll('.craft-top-tab[data-top-cat]').forEach((btn) => {
     btn.addEventListener('click', (e) => { e.stopPropagation(); selectCategory(btn.dataset.topCat || 'all', btn.closest('.craft-dd-wrap')); });
   });
 
-  // Switch-category items inside "All tools" dropdown
+  // Switch-category items inside "All tools" accordion
   document.querySelectorAll('[data-switch-cat]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -103,13 +151,16 @@ export function initWorkbenchUI(ensurePdfLoadedFn) {
     });
   });
 
-  // File & Export dropdown toggle
+  // File & Export accordion toggle
   document.querySelector('[data-file-dd="toggle"]')?.addEventListener('click', (e) => {
     e.stopPropagation();
     const wrap = e.currentTarget.closest('.craft-dd-wrap');
     const wasOpen = wrap.classList.contains('open');
     closeAllDropdowns();
-    if (!wasOpen) wrap.classList.add('open');
+    if (!wasOpen) {
+      wrap.classList.add('open');
+      wrap.querySelector('.craft-top-tab')?.setAttribute('aria-expanded', 'true');
+    }
   });
 
   // Any [data-open-hub] button anywhere in header/dropdowns/welcome
@@ -117,15 +168,17 @@ export function initWorkbenchUI(ensurePdfLoadedFn) {
     btn.addEventListener('click', (e) => { e.stopPropagation(); openHubWithFilter(btn.dataset.openHub || 'all', btn.dataset.hubQ || ''); });
   });
 
-  // Welcome Home action inside dropdown
+  // Welcome Home action inside drawer
   document.querySelectorAll('[data-wb-action="home"]').forEach((btn) => {
-    btn.addEventListener('click', () => { closeAllDropdowns(); forceShowWorkbench = true; notify(); });
+    btn.addEventListener('click', () => { closeNavDrawer(); forceShowWorkbench = true; notify(); });
   });
 
-  // Close dropdowns on outside click or Escape
-  window.addEventListener('click', () => closeAllDropdowns());
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllDropdowns(); });
-  document.querySelectorAll('.craft-dd-menu').forEach((menu) => menu.addEventListener('click', () => closeAllDropdowns()));
+  // Close drawer on Escape; auto-close drawer when a menu item (other than category switch) is clicked
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNavDrawer(); });
+  document.querySelectorAll('#craft-nav-drawer .craft-dd-item').forEach((item) => {
+    if (item.hasAttribute('data-switch-cat')) return;
+    item.addEventListener('click', () => closeNavDrawer());
+  });
 
   document.getElementById('btn-home-workbench')?.addEventListener('click', () => { forceShowWorkbench = !forceShowWorkbench; notify(); });
   const syncPinBtn = () => {

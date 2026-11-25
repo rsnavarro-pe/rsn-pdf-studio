@@ -23,16 +23,24 @@
     <header class="studio-header">
       <div class="craft-topbar">
         <div class="craft-top-left">
+          <button type="button" id="btn-nav-drawer" class="craft-hamburger-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="craft-nav-drawer">&#9776;</button>
           <div class="brand-title">
             <img src="assets/rsn-logo.svg" alt="RSN PDF Studio" class="brand-logo" />
             <h1>RSN PDF Studio</h1>
           </div>
+        </div>
 
-          <!-- 5 Main Category Tabs with Dropdown Menus -->
+        <div id="craft-nav-drawer-backdrop" class="craft-nav-backdrop hidden"></div>
+        <aside id="craft-nav-drawer" class="craft-nav-drawer" aria-label="Navigation menu" aria-hidden="true">
+          <div class="craft-nav-drawer-head">
+            <span class="craft-nav-drawer-title">Menu &amp; Tools</span>
+            <button type="button" id="btn-nav-drawer-close" class="craft-nav-drawer-close" aria-label="Close navigation menu">&times;</button>
+          </div>
+          <!-- Main Category Accordions -->
           <nav class="craft-top-tabs" aria-label="Main Categories">
             <!-- File Tab -->
             <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab" data-file-dd="toggle">File <span class="dd-caret">▾</span></button>
+              <button type="button" class="craft-top-tab" data-file-dd="toggle" aria-expanded="false">File <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu craft-dd-wide" id="file-export-dd">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">OPEN &amp; CREATE</div>
@@ -64,8 +72,8 @@
             </div>
 
             <!-- 1. All tools -->
-            <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab active" data-top-cat="all">All tools <span class="dd-caret">▾</span></button>
+            <div class="craft-dd-wrap open">
+              <button type="button" class="craft-top-tab active" data-top-cat="all" aria-expanded="true">All tools <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu craft-dd-wide" data-dd-for="all">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">WORKBENCH &amp; QUICK START</div>
@@ -90,7 +98,7 @@
 
             <!-- Dedicated View Tab -->
             <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab" data-top-cat="view">View <span class="dd-caret">▾</span></button>
+              <button type="button" class="craft-top-tab" data-top-cat="view" aria-expanded="false">View <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu craft-dd-wide" data-dd-for="view">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">PAGE LAYOUT &amp; SPLIT VIEW</div>
@@ -117,7 +125,7 @@
 
             <!-- Dedicated Drawings Tab -->
             <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab" data-top-cat="drawings">Drawings <span class="dd-caret">▾</span></button>
+              <button type="button" class="craft-top-tab" data-top-cat="drawings" aria-expanded="false">Drawings <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu craft-dd-wide" data-dd-for="drawings">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">CAD &amp; VECTOR SHAPES</div>
@@ -145,7 +153,7 @@
 
             <!-- Dedicated Annotation Tab -->
             <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab" data-top-cat="annotation">Annotation <span class="dd-caret">▾</span></button>
+              <button type="button" class="craft-top-tab" data-top-cat="annotation" aria-expanded="false">Annotation <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu craft-dd-wide" data-dd-for="annotation">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">TEXT &amp; COMMENTING</div>
@@ -169,7 +177,7 @@
 
             <!-- 2. Edit -->
             <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab" data-top-cat="edit">Edit <span class="dd-caret">▾</span></button>
+              <button type="button" class="craft-top-tab" data-top-cat="edit" aria-expanded="false">Edit <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu craft-dd-wide" data-dd-for="edit">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">TEXT, LEADERS &amp; MARKUP</div>
@@ -198,7 +206,7 @@
 
             <!-- 3. Convert -->
             <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab" data-top-cat="convert">Convert <span class="dd-caret">▾</span></button>
+              <button type="button" class="craft-top-tab" data-top-cat="convert" aria-expanded="false">Convert <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu craft-dd-wide" data-dd-for="convert">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">EXPORT FROM PDF</div>
@@ -222,7 +230,7 @@
 
             <!-- 4. E-Sign -->
             <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab" data-top-cat="esign">E-Sign <span class="dd-caret">▾</span></button>
+              <button type="button" class="craft-top-tab" data-top-cat="esign" aria-expanded="false">E-Sign <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu" data-dd-for="esign">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">SIGNATURES, STAMPS &amp; SECURITY</div>
@@ -239,7 +247,7 @@
 
             <!-- 5. Measure & CAD -->
             <div class="craft-dd-wrap">
-              <button type="button" class="craft-top-tab" data-top-cat="measure">Measure &amp; CAD <span class="dd-caret">▾</span></button>
+              <button type="button" class="craft-top-tab" data-top-cat="measure" aria-expanded="false">Measure &amp; CAD <span class="dd-caret" aria-hidden="true">^</span></button>
               <div class="craft-dd-menu" data-dd-for="measure">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">SCALE, TAKEOFF &amp; CAD TOOLS</div>
@@ -255,7 +263,7 @@
               </div>
             </div>
           </nav>
-        </div>
+        </aside>
 
         <div class="craft-top-right">
           <div class="craft-cmd-search">
