@@ -19,6 +19,7 @@ export function getDefaultMarkupStyle(type) {
     fontBold: state.fontBold,
     fontItalic: state.fontItalic,
     textOpacity: state.textOpacity ?? 1.0,
+    blendMode: state.blendMode || 'normal',
     arrowHead: state.arrowHead,
     arrowSize: state.arrowSize,
     cloudArc: state.cloudArc,
@@ -39,11 +40,15 @@ function getSelectedMarkup() {
 
 export function startAddLeader() {
   const sel = getSelectedMarkup();
-  if (!sel || (sel.type !== 'arrow' && sel.type !== 'callout')) return;
+  if (!sel || !['arrow', 'callout', 'cloud'].includes(sel.type)) return;
   state.activeTool = 'select';
   state.addingLeaderToId = sel.id;
   const hint = document.getElementById('tool-hint');
-  if (hint) hint.textContent = 'Click on the sheet to place a new leader arrow tip attached to this annotation (Esc to cancel).';
+  if (hint) {
+    hint.textContent = sel.type === 'cloud'
+      ? 'Click on the sheet to anchor an attached Revision Cloud note (Esc to cancel).'
+      : 'Click on the sheet to place a new leader arrow tip attached to this annotation (Esc to cancel).';
+  }
   notify();
 }
 
@@ -129,6 +134,10 @@ export function initMarkupProps() {
     state.arrowSize = Math.max(5, Math.min(32, Number(e.target.value) || 11));
     applyToSelected((m) => { m.arrowSize = state.arrowSize; });
   });
+  document.getElementById('prop-blend-mode')?.addEventListener('change', (e) => {
+    state.blendMode = e.target.value || 'normal';
+    applyToSelected((m) => { m.blendMode = state.blendMode; });
+  });
   document.getElementById('btn-add-leader')?.addEventListener('click', startAddLeader);
   document.getElementById('prop-cloud-arc').addEventListener('input', (e) => {
     state.cloudArc = Math.max(6, Math.min(36, Number(e.target.value) || 14));
@@ -165,11 +174,15 @@ export function syncPropsCardFromState() {
     return;
   }
 
-  const canAddLeader = sel.type === 'arrow' || sel.type === 'callout';
+  const canAddLeader = sel.type === 'arrow' || sel.type === 'callout' || sel.type === 'cloud';
   if (addLeaderBtn) {
     addLeaderBtn.disabled = !canAddLeader;
-    const count = Math.max(1, (sel.points?.length || 2) - 1);
-    addLeaderBtn.textContent = state.addingLeaderToId === sel.id ? 'Click Sheet...' : `+ Leader (${count})`;
+    if (sel.type === 'cloud') {
+      addLeaderBtn.textContent = state.addingLeaderToId === sel.id ? 'Click Sheet...' : (sel.points?.length >= 3 ? 'Move Note' : '+ Note');
+    } else {
+      const count = Math.max(1, (sel.points?.length || 2) - 1);
+      addLeaderBtn.textContent = state.addingLeaderToId === sel.id ? 'Click Sheet...' : `+ Leader (${count})`;
+    }
   }
 
   badge.textContent = `Selected: ${sel.type.toUpperCase()}`;
@@ -191,6 +204,8 @@ export function syncPropsCardFromState() {
   if (sel.arrowHead) document.getElementById('prop-arrow-head').value = sel.arrowHead;
   if (sel.arrowSize) document.getElementById('prop-arrow-size').value = sel.arrowSize;
   if (sel.cloudArc) document.getElementById('prop-cloud-arc').value = sel.cloudArc;
+  const blendEl = document.getElementById('prop-blend-mode');
+  if (blendEl) blendEl.value = sel.blendMode || 'normal';
 }
 
 export function getFontStack(family) {

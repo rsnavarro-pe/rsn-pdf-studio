@@ -147,7 +147,9 @@ export function hitTestMarkup(markup, pt, tol = 8) {
     const maxX = Math.max(pts[0].x, pts[1].x) + tol;
     const minY = Math.min(pts[0].y, pts[1].y) - tol;
     const maxY = Math.max(pts[0].y, pts[1].y) + tol;
-    return pt.x >= minX && pt.x <= maxX && pt.y >= minY && pt.y <= maxY;
+    if (pt.x >= minX && pt.x <= maxX && pt.y >= minY && pt.y <= maxY) return true;
+    if (markup.type === 'cloud' && pts.length >= 3 && distPt(pts[2], pt) <= Math.max(tol, 36)) return true;
+    return false;
   }
 
   if (markup.type === 'arrow' || markup.type === 'callout') {

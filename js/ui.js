@@ -17,7 +17,7 @@ import { syncDocAndAnnotationInspector } from './symbol-palette.js';
 
 const TOOL_HINTS = {
   select: 'Click to select, drag to move, or Shift+Drag to zoom into any region.',
-  pan: 'Click and drag to pan the drawing (or Shift+Drag to zoom into a region).',
+  pan: 'Click and drag to pan the drawing (or hold Spacebar in any tool; Shift+Drag to region zoom).',
   zoombox: 'Click and drag a box around any region on the sheet to zoom into it.',
   calibrate: 'Click and drag between two points of a known dimension.',
   distance: 'Click and drag to measure a straight-line distance.',
@@ -25,7 +25,7 @@ const TOOL_HINTS = {
   area: 'Click polygon vertices; double-click or right-click to finish (Esc to cancel).',
   cutout: 'Click polygon vertices to subtract an opening from Area; double-click or right-click to finish.',
   count: 'Click to drop numbered count pins for the active takeoff item.',
-  cloud: 'Click and drag to draw a revision cloud.',
+  cloud: 'Click and drag to draw a revision cloud. Use + Note in Properties to attach an anchored note.',
   callout: 'Click and drag from label origin to target arrow.',
   arrow: 'Click and drag to draw a leader arrow.',
   rect: 'Click and drag to draw a rectangle.',
@@ -49,6 +49,8 @@ const TOOL_HINTS = {
   hatch: 'Click and drag to draw a 45° cross-hatched area zone.',
   star: 'Click and drag to draw a 5-point star marker.',
 };
+
+let lastScrolledPage = 0;
 
 export function renderUI() {
   const hasDoc = Boolean(state.pdfBytes);
@@ -101,9 +103,14 @@ export function renderUI() {
     : 'Page 0 / 0';
   document.getElementById('tool-hint').textContent = TOOL_HINTS[state.activeTool] || '';
 
-  // Thumbnails highlight
+  // Thumbnails highlight & sticky active page scroll tracking
   document.querySelectorAll('.thumb-item').forEach((el) => {
-    el.classList.toggle('active', Number(el.dataset.page) === state.currentPage);
+    const isAct = Number(el.dataset.page) === state.currentPage;
+    el.classList.toggle('active', isAct);
+    if (isAct && hasDoc && lastScrolledPage !== state.currentPage) {
+      lastScrolledPage = state.currentPage;
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   });
 
   // Compare UI

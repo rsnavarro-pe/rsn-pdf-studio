@@ -5,6 +5,7 @@ import { state, clearDocumentState, notify } from './state.js';
 import { extractPageSnapPoints } from './osnap.js';
 import { transformPdfPages } from './page-org.js';
 import { pdfToScreen } from './geometry.js';
+import { applyDefaultPageDisplay } from './viewport-prefs.js';
 
 const WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 
@@ -32,7 +33,11 @@ export async function loadPdfA(arrayBuffer, fileName) {
   pdfDocA = await loadingTask.promise;
   snapCache = new Map();
   clearDocumentState(new Uint8Array(arrayBuffer).slice(), fileName, pdfDocA.numPages);
-  await renderCurrentPage();
+  if (state._reloading) {
+    await renderCurrentPage();
+  } else {
+    await applyDefaultPageDisplay(document.getElementById('canvas-scroller'), renderCurrentPage, fitPageWidth, fitWholePage);
+  }
   await renderAllThumbnails();
   await renderBookmarksOutline();
 }

@@ -14,6 +14,18 @@ This logbook tracks bi-weekly upstream checks against the Open PDF Studio refere
 
 ## Release & Integration History
 
+### `v1.9.0` — 2026-12-01 (Revision Cloud Attached Notes, All 16 PDF Blend Modes, Rich-Text Callout Recovery, Default Page Display & Spacebar Pan)
+- **Revision Cloud Attached Notes & Anchored Leader Lines (`js/markup-helpers.js`, `js/overlay.js`, `js/geometry.js`, `js/exporter.js`):**
+  - Added `+ Note` / `Move Note` attachment for Revision Clouds (`#btn-add-leader`), anchoring a leader line and multi-line note box to the nearest perimeter point of the cloud (`closestRectPerimeterPoint`).
+  - Dragging the cloud moves the attached note with it, while dragging the note handle repositions the note freely with the leader staying anchored on both the live SVG overlay and exported PDFs.
+- **All 16 PDF Blend Modes (`js/markup-helpers.js`, `js/markup-props.js`, `js/overlay-draw.js`, `js/exporter.js`, `#prop-blend-mode`):**
+  - Added full support for all 16 standard PDF blend modes (`Normal`, `Multiply`, `Screen`, `Overlay`, `Darken`, `Lighten`, `Color Dodge`, `Color Burn`, `Hard Light`, `Soft Light`, `Difference`, `Exclusion`, `Hue`, `Saturation`, `Color`, `Luminosity`) in the Properties & Style inspector, live SVG `mix-blend-mode`, and `pdf-lib` `ExtGState` (`/BM`) PDF export.
+- **Callout Rich-Text Recovery & Multiline Rendering (`js/markup-helpers.js`, `js/overlay-draw.js`, `js/exporter.js`):**
+  - Added `recoverCalloutText()` to sanitize XML/HTML rich-text callout strings and render multi-line callout boxes cleanly on canvas and PDF exports.
+- **Default Page Display Preferences & Spacebar Momentary Pan (`js/viewport-prefs.js`, `js/pdf-engine.js`, `js/overlay.js`, `#panel-layout`):**
+  - Added `DEFAULT ON OPEN` selector (`Fit Width`, `Fit Page`, preset zooms, or `Custom %`) persisted in `localStorage` and applied automatically when opening new PDFs.
+  - Added momentary `Spacebar` canvas panning (`grab`/`grabbing` cursor) from any active tool, plus sticky active-thumbnail scroll tracking in the Pages panel (`js/ui.js`).
+
 ### `v1.8.0` — 2026-11-15 (Composite Revision Difference Engine, Digital Signature & Integrity Audit, Print to True Scale & BOQ Submittal Reports)
 - **Open PDF Studio Composite Revision Difference Engine (`js/compare.js`, `#compare-bar`):**
   - Upgraded revision comparison from simple overlay to full composite difference rendering matching OpenAEC Open PDF Studio standards:
@@ -76,6 +88,22 @@ This logbook tracks bi-weekly upstream checks against the Open PDF Studio refere
 ---
 
 ## Bi-Weekly Upstream Sync Log
+
+### Sync #3 — 2026-12-01 (`v1.9.0` Bi-Weekly Sync: Cloud Notes, 16 PDF Blend Modes, Callout Recovery, Default Page Display & Spacebar Pan)
+- **Sync Date:** `2026-12-01`
+- **Target Version:** `v1.9.0`
+- **Upstream Changes Detected (`OpenAEC-Foundation/open-pdf-studio`):**
+  - **`OpenAEC-Foundation/open-pdf-studio` (`v2026.47.x` – `v2026.48.29`):** Attached notes/text boxes on revision clouds with anchored leader lines; rich-text callout recovery; all 16 PDF blend modes in appearance panel; Page Display preferences (*Fit Page*, *Fit Width*, custom zoom on open); Pages panel active thumbnail tracking; Spacebar panning.
+- **Features / Fixes Integrated into RSN PDF Studio:**
+  - Modular `js/markup-helpers.js` (175 lines): all 16 PDF blend modes (`PDF_BLEND_MODES` + `withPdfBlendMode` `ExtGState` `/BM` export), `recoverCalloutText()`, and `closestRectPerimeterPoint()` + SVG/PDF anchored Revision Cloud note rendering.
+  - Modular `js/viewport-prefs.js` (96 lines): persistent `DEFAULT ON OPEN` display preferences (`Fit Width`, `Fit Page`, fixed/custom zoom) wired into `loadPdfA()`, plus momentary `Spacebar` canvas panning (`overlay.js`, `workbench.css`).
+  - Updated `js/markup-props.js`, `js/overlay-draw.js`, `js/exporter.js`, `js/geometry.js`, `js/state.js`, `js/ui.js`, `js/main.js`, and `index.html` with `#prop-blend-mode`, `#layout-default-display`, cloud `+ Note` support, and sticky active-page thumbnail scrolling.
+- **Verification & Test Suite Status:**
+  - Verified all 41 ES modules with `node --check` (`0` syntax errors).
+  - Verified `markup-helpers.js` unit checks (`16` blend modes, rich-text callout recovery, perimeter edge anchoring) passed.
+  - Verified static DOM ID bindings across all 41 JS files (`0` missing newly added or static markup IDs; 2 pre-existing dynamically mounted overlay/frame IDs).
+
+---
 
 ### Sync #2 — 2026-11-15 (`v1.8.0` Bi-Weekly Sync: Composite Revision Diff, Signature Verification, Print to Scale & BOQ Reporting)
 - **Sync Date:** `2026-11-15`

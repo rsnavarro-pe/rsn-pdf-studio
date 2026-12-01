@@ -7,6 +7,7 @@ import {
   distPt, polylineLength, polygonPerimeter, polygonArea,
   formatLength, formatArea, buildRevisionCloudPath,
 } from './geometry.js';
+import { recoverCalloutText, drawCloudAttachedNotePdf, withPdfBlendMode } from './markup-helpers.js';
 
 export async function buildAnnotatedPdfBytes() {
   if (!state.pdfBytes) return null;
@@ -33,7 +34,10 @@ export async function buildAnnotatedPdfBytes() {
     const color = hexToRgb(m.color || '#c0392b', rgb);
     const sw = m.lineWidth || 2;
     const toPdfY = (y) => height - y;
+    const mFont = (m.type === 'text' || m.type === 'edittext') ? await getMarkupFont(m) : font;
+    const pngImg = (m.type === 'sign' && m.points.length >= 2 && m.sigDataUrl) ? await doc.embedPng(m.sigDataUrl) : null;
 
+    withPdfBlendMode(doc, page, m.blendMode, () => {
     if (['distance', 'arrow', 'callout', 'underline', 'strike', 'line'].includes(m.type) && m.points.length >= 2) {
       const [a, b] = m.points;
       const fSize = m.fontSize || 11;
@@ -46,12 +50,17 @@ export async function buildAnnotatedPdfBytes() {
           page.drawLine({ start: { x: knee.x, y: toPdfY(knee.y) }, end: { x: tip.x, y: toPdfY(tip.y) }, thickness: sw, color });
           drawArrowPdf(page, knee, tip, toPdfY, arrSize, sw, color, m.arrowHead);
         }
-        const lbl = m.text || 'CALLOUT';
-        const bw = Math.max(42, lbl.length * (fSize * 0.56) + 12);
-        const bh = fSize + 8;
+        const lines = recoverCalloutText(m.text, 'CALLOUT');
+        const maxLen = Math.max(...lines.map((l) => l.length));
+        const bw = Math.max(42, maxLen * (fSize * 0.56) + 12);
+        const lineH = fSize * 1.24;
+        const bh = lines.length * lineH + 8;
         const bx = b.x >= a.x ? a.x - bw : a.x;
-        page.drawRectangle({ x: bx, y: toPdfY(a.y) - bh / 2, width: bw, height: bh, color: hexToRgb(m.fillColor || '#ffffff', rgb), borderColor: color, borderWidth: Math.max(1, sw * 0.8) });
-        page.drawText(lbl, { x: bx + 6, y: toPdfY(a.y) - fSize * 0.32, size: fSize, font, color });
+        const topY = toPdfY(a.y) + bh / 2;
+        page.drawRectangle({ x: bx, y: topY - bh, width: bw, height: bh, color: hexToRgb(m.fillColor || '#ffffff', rgb), borderColor: color, borderWidth: Math.max(1, sw * 0.8) });
+        lines.forEach((line, idx) => {
+          page.drawText(line, { x: bx + 6, y: topY - 6 - (idx + 0.8) * lineH, size: fSize, font, color });
+        });
       } else if (m.type === 'arrow') {
         for (let i = 1; i < m.points.length; i++) {
           const tip = m.points[i];
@@ -121,9 +130,8 @@ export async function buildAnnotatedPdfBytes() {
         borderColor: isRed ? rgb(0, 0, 0) : color,
         borderWidth: isRed ? 0 : sw,
       });
-    } else if (m.type === 'sign' && m.points.length >= 2 && m.sigDataUrl) {
+    } else if (m.type === 'sign' && m.points.length >= 2 && pngImg) {
       const [a, b] = m.points;
-      const pngImg = await doc.embedPng(m.sigDataUrl);
       page.drawImage(pngImg, {
         x: Math.min(a.x, b.x),
         y: toPdfY(Math.max(a.y, b.y)),
@@ -132,12 +140,8 @@ export async function buildAnnotatedPdfBytes() {
       });
     } else if (m.type === 'cloud' && m.points.length >= 2) {
       const svgPath = buildRevisionCloudPath(m.points[0], m.points[1], m.cloudArc || 14);
-      if (svgPath) {
-        page.drawSvgPath(svgPath, { x: 0, y: height, borderColor: color, borderWidth: sw });
-      }
-      if (m.text) {
-        page.drawText(`REV ${m.text}`, { x: Math.min(m.points[0].x, m.points[1].x) + 4, y: toPdfY(Math.min(m.points[0].y, m.points[1].y)) + 4, size: 9, font, color });
-      }
+      if (svgPath) page.drawSvgPath(svgPath, { x: 0, y: height, borderColor: color, borderWidth: sw });
+      drawCloudAttachedNotePdf(page, m, toPdfY, sw, color, font, rgb, hexToRgb);
     } else if (m.type === 'note' && m.points.length >= 1) {
       const p = m.points[0];
       const py = toPdfY(p.y);
@@ -147,7 +151,6 @@ export async function buildAnnotatedPdfBytes() {
         page.drawText(m.text, { x: p.x + 12, y: py - 4, size: 10, font, color: rgb(0.17, 0.17, 0.18) });
       }
     } else if ((m.type === 'text' || m.type === 'edittext') && m.points.length >= 1) {
-      const mFont = await getMarkupFont(m);
       const fSize = m.fontSize || 12;
       const txtOp = m.textOpacity ?? 1;
       if (m.type === 'edittext' && m.points.length >= 2) {
@@ -191,6 +194,7 @@ export async function buildAnnotatedPdfBytes() {
         page.drawRectangle({ x: Math.min(a.x, b.x), y: toPdfY(Math.max(a.y, b.y)), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), borderColor: color, borderWidth: sw });
       }
     }
+    }, window.PDFLib);
   }
 
   return await doc.save();

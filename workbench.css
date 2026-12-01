@@ -391,3 +391,5 @@ body.pdf-grid #page-stage::after {
 .dm-field select, .dm-field input { padding: 4px 6px; background: var(--bg-workspace); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: 4px; }
 .dm-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .dm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.canvas-scroller.space-pan { cursor: grab !important; }
+.canvas-scroller.space-pan:active { cursor: grabbing !important; }

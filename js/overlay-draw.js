@@ -8,6 +8,7 @@ import {
 import { drawStampSvg } from './stamp-renderer.js';
 import { getFontStack, getDashArray, drawArrowHeadSvg } from './markup-props.js';
 import { drawAecSymbolSvg } from './symbol-palette.js';
+import { recoverCalloutText, drawCloudAttachedNoteSvg } from './markup-helpers.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -23,6 +24,7 @@ export function drawMarkupSvg(svgEl, m, toScreen, state, isSelected, isDraft = f
   const pts = m.points.map(toScreen);
   if (!pts.length) return;
   const g = createSvg('g', { opacity: isDraft ? '0.8' : '1' });
+  if (m.blendMode && m.blendMode !== 'normal') g.style.mixBlendMode = m.blendMode;
   const fallback = (m.type === 'highlight' || m.type === 'note') ? (state.highlightColor || '#facc15') : '#c0392b';
   const stroke = isSelected ? '#0ea5e9' : (m.color || fallback);
   const sw = (m.lineWidth || 2) + (isSelected ? 1.5 : 0);
@@ -46,14 +48,19 @@ export function drawMarkupSvg(svgEl, m, toScreen, state, isSelected, isDraft = f
         g.appendChild(createSvg('polyline', { points: `${a.x},${a.y} ${knee.x},${knee.y} ${tip.x},${tip.y}`, fill: 'none', stroke, 'stroke-width': sw, 'stroke-dasharray': dash }));
         drawArrowHeadSvg(g, knee, tip, arrStyle, arrSize, stroke, sw, createSvg);
       }
-      const lbl = m.text || 'CALLOUT';
-      const bw = Math.max(46, lbl.length * (fSize * 0.58) + 16);
-      const bh = fSize + 10;
+      const lines = recoverCalloutText(m.text, 'CALLOUT');
+      const maxLen = Math.max(...lines.map((l) => l.length));
+      const bw = Math.max(46, maxLen * (fSize * 0.58) + 16);
+      const lineH = fSize * 1.24;
+      const bh = lines.length * lineH + 10;
       const bx = b.x >= a.x ? a.x - bw : a.x;
-      g.appendChild(createSvg('rect', { x: bx, y: a.y - bh / 2, width: bw, height: bh, rx: 3, fill: fillCol, 'fill-opacity': '0.96', stroke, 'stroke-width': Math.max(1.2, sw * 0.8) }));
-      const ct = createSvg('text', { x: bx + bw / 2, y: a.y + fSize * 0.34, 'text-anchor': 'middle', fill: m.color || '#2C2C2E', 'font-family': fontFam, 'font-size': fSize, 'font-weight': fWeight, 'font-style': fStyle });
-      ct.textContent = lbl;
-      g.appendChild(ct);
+      const by = a.y - bh / 2;
+      g.appendChild(createSvg('rect', { x: bx, y: by, width: bw, height: bh, rx: 3, fill: fillCol, 'fill-opacity': '0.96', stroke, 'stroke-width': Math.max(1.2, sw * 0.8) }));
+      lines.forEach((line, idx) => {
+        const ct = createSvg('text', { x: bx + bw / 2, y: by + 6 + (idx + 0.82) * lineH, 'text-anchor': 'middle', fill: m.color || '#2C2C2E', 'font-family': fontFam, 'font-size': fSize, 'font-weight': fWeight, 'font-style': fStyle });
+        ct.textContent = line;
+        g.appendChild(ct);
+      });
     } else if (m.type === 'arrow') {
       for (let i = 1; i < pts.length; i++) {
         const tip = pts[i];
@@ -150,14 +157,7 @@ export function drawMarkupSvg(svgEl, m, toScreen, state, isSelected, isDraft = f
     const arcPx = Math.max(6, (m.cloudArc || state.cloudArc || 14) * state.zoom);
     const d = buildRevisionCloudPath(pts[0], pts[1], arcPx);
     if (d) g.appendChild(createSvg('path', { d, fill: m.fillColor || stroke, 'fill-opacity': fillOp, stroke, 'stroke-width': sw, 'stroke-dasharray': dash }));
-    if (m.text && m.text.trim()) {
-      const tx = Math.min(pts[0].x, pts[1].x) + 14;
-      const ty = Math.min(pts[0].y, pts[1].y) - 6;
-      g.appendChild(createSvg('polygon', { points: `${tx},${ty - 14} ${tx - 11},${ty + 4} ${tx + 11},${ty + 4}`, fill: '#ffffff', stroke, 'stroke-width': 1.5 }));
-      const dt = createSvg('text', { x: tx, y: ty + 2, 'text-anchor': 'middle', fill: stroke, 'font-size': 9.5, 'font-weight': '700' });
-      dt.textContent = m.text.trim().slice(0, 5);
-      g.appendChild(dt);
-    }
+    drawCloudAttachedNoteSvg(g, m, pts, stroke, fillCol, sw, fSize, fontFam, fWeight, fStyle, createSvg, drawArrowHeadSvg, arrSize);
   } else if (m.type === 'note') {
     const noteFill = m.color || state.highlightColor || '#facc15';
     const border = isSelected ? '#0ea5e9' : '#2C2C2E';

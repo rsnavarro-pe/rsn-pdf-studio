@@ -52,7 +52,7 @@ function toScreen(pt) { return pdfToScreen(pt.x, pt.y, state.zoom, state.rotatio
 
 function onPointerDown(e) {
   if (!state.pdfBytes) return;
-  if (e.button === 1 || (e.button === 0 && state.activeTool === 'pan')) {
+  if (e.button === 1 || (e.button === 0 && (state.activeTool === 'pan' || state._spacePanActive))) {
     e.preventDefault();
     panStart = { x: e.clientX, y: e.clientY, left: scrollerEl.scrollLeft, top: scrollerEl.scrollTop };
     svgEl.setPointerCapture(e.pointerId);
@@ -75,6 +75,13 @@ function onPointerDown(e) {
     leaderPreviewPt = null;
     if (target) {
       pushHistory();
+      if (target.type === 'cloud') {
+        target.points[2] = pt;
+        if (!target.text?.trim()) target.text = 'Revision Note';
+        notify();
+        focusPropTextEditor(true);
+        return;
+      }
       target.points.push(pt);
       const hint = document.getElementById('tool-hint');
       if (hint) hint.textContent = `Added leader #${target.points.length - 1} to ${target.type.toUpperCase()}. Drag blue handles to adjust.`;

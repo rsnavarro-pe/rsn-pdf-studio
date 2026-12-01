@@ -511,6 +511,23 @@
               <input type="checkbox" id="layout-sync-scroll" checked />
               <span>Sync scroll and zoom</span>
             </label>
+
+            <div class="layout-sec-label" style="margin-top:14px">DEFAULT ON OPEN</div>
+            <div class="prop-row" style="margin-bottom:4px">
+              <div style="display:flex;gap:4px;align-items:center">
+                <select id="layout-default-display" style="flex:1;min-width:0" title="Default zoom / page fit when opening a new PDF">
+                  <option value="fit-width" selected>Fit Width</option>
+                  <option value="fit-page">Fit Page</option>
+                  <option value="1">100% Actual Size</option>
+                  <option value="0.75">75%</option>
+                  <option value="1.25">125%</option>
+                  <option value="1.5">150%</option>
+                  <option value="2">200%</option>
+                  <option value="custom">Custom %</option>
+                </select>
+                <input id="layout-default-zoom-custom" type="number" class="hidden" min="15" max="1200" step="5" value="100" style="width:62px" title="Custom default zoom (%)" />
+              </div>
+            </div>
           </div>
         </div>
         <div id="panel-pages" class="tab-panel">
@@ -789,8 +806,29 @@
                   <option value="both">Double-Ended</option>
                 </select>
                 <input id="prop-arrow-size" type="number" min="6" max="28" value="11" style="width:44px" title="Arrowhead Size (pt)" />
-                <button type="button" id="btn-add-leader" class="btn btn-secondary btn-sm" style="padding:3px 7px;white-space:nowrap" title="Attach another leader arrow branch to the selected Arrow or Callout" disabled>+ Leader</button>
+                <button type="button" id="btn-add-leader" class="btn btn-secondary btn-sm" style="padding:3px 7px;white-space:nowrap" title="Attach another leader arrow (or anchored note on a Revision Cloud)" disabled>+ Leader</button>
               </div>
+            </div>
+            <div class="prop-row">
+              <label for="prop-blend-mode">Blend Mode (PDF)</label>
+              <select id="prop-blend-mode" title="PDF Graphics State Blend Mode (all 16 PDF blend modes)">
+                <option value="normal" selected>Normal</option>
+                <option value="multiply">Multiply</option>
+                <option value="screen">Screen</option>
+                <option value="overlay">Overlay</option>
+                <option value="darken">Darken</option>
+                <option value="lighten">Lighten</option>
+                <option value="color-dodge">Color Dodge</option>
+                <option value="color-burn">Color Burn</option>
+                <option value="hard-light">Hard Light</option>
+                <option value="soft-light">Soft Light</option>
+                <option value="difference">Difference</option>
+                <option value="exclusion">Exclusion</option>
+                <option value="hue">Hue</option>
+                <option value="saturation">Saturation</option>
+                <option value="color">Color</option>
+                <option value="luminosity">Luminosity</option>
+              </select>
             </div>
             <div class="prop-row">
               <label for="prop-cloud-arc">Cloud Arc (pt)</label>

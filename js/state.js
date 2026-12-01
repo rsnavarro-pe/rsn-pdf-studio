@@ -40,6 +40,7 @@ export const state = {
   fontBold: true,
   fontItalic: false,
   textOpacity: 1.0,
+  blendMode: 'normal',
   arrowHead: 'closed', // closed | open | slash | dot | both
   arrowSize: 11,
   cloudArc: 14,

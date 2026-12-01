@@ -24,6 +24,7 @@ import { initWorkbenchUI, recordRecentFile, clearWorkbenchForce } from './workbe
 import { initLayoutView, getSpreadCompanionPage } from './layout-view.js';
 import { initSymbolPalette } from './symbol-palette.js';
 import { initDocManager, openFiles } from './doc-manager.js';
+import { initViewportPrefs } from './viewport-prefs.js';
 import { renderUI } from './ui.js';
 
 let pendingCalibratePtSpan = 0;
@@ -47,6 +48,7 @@ async function init() {
   initLayoutView();
   initSymbolPalette();
   initDocManager();
+  initViewportPrefs(document.getElementById('canvas-scroller'), renderCurrentPage, fitPageWidth, fitWholePage);
   initWorkbenchUI(async () => {
     if (!state.pdfBytes) {
       const bytes = await generateSamplePdfBytes(false);
