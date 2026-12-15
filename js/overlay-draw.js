@@ -223,7 +223,8 @@ export function drawMarkupSvg(svgEl, m, toScreen, state, isSelected, isDraft = f
   } else if (m.type === 'arc' && pts.length >= 2) {
     const [a, b] = pts;
     const dx = b.x - a.x, dy = b.y - a.y, r = Math.max(8, Math.hypot(dx, dy) * 0.72);
-    g.appendChild(createSvg('path', { d: `M ${a.x} ${a.y} A ${r} ${r} 0 0 1 ${b.x} ${b.y}`, fill: 'none', stroke, 'stroke-width': sw, 'stroke-dasharray': dash }));
+    const sweep = m.arcSweep === 0 ? 0 : 1;
+    g.appendChild(createSvg('path', { d: `M ${a.x} ${a.y} A ${r} ${r} 0 0 ${sweep} ${b.x} ${b.y}`, fill: 'none', stroke, 'stroke-width': sw, 'stroke-dasharray': dash }));
   } else if (m.type === 'hatch' && pts.length >= 2) {
     const [a, b] = pts;
     const rx = Math.min(a.x, b.x), ry = Math.min(a.y, b.y), rw = Math.abs(b.x - a.x), rh = Math.abs(b.y - a.y);
@@ -248,8 +249,9 @@ export function drawMarkupSvg(svgEl, m, toScreen, state, isSelected, isDraft = f
   }
 
   if (isSelected && !['pen', 'highlight'].includes(m.type)) {
+    const handleStroke = m.locked ? '#f59e0b' : '#0ea5e9';
     for (const p of pts) {
-      g.appendChild(createSvg('circle', { cx: p.x, cy: p.y, r: 4.5, fill: '#ffffff', stroke: '#0ea5e9', 'stroke-width': 2 }));
+      g.appendChild(createSvg('circle', { cx: p.x, cy: p.y, r: 4.5, fill: '#ffffff', stroke: handleStroke, 'stroke-width': 2 }));
     }
   }
 

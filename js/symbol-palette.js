@@ -152,66 +152,7 @@ export function initSymbolPalette(callbacks = {}) {
     notify();
   });
 
-  // Wire MODIFY & CLIPBOARD buttons
-  const transformSelected = (fn) => {
-    const m = state.markups.find(x => x.id === state.selectedId);
-    if (!m || !m.points || m.points.length < 1) return;
-    pushHistory();
-    const cx = m.points.reduce((s, p) => s + p.x, 0) / m.points.length;
-    const cy = m.points.reduce((s, p) => s + p.y, 0) / m.points.length;
-    fn(m, cx, cy);
-    notify();
-  };
-
-  document.getElementById('mod-rot-cw')?.addEventListener('click', () => transformSelected((m, cx, cy) => {
-    m.points = m.points.map(p => ({ x: cx - (p.y - cy), y: cy + (p.x - cx) }));
-    m.rotation = ((m.rotation || 0) + 90) % 360;
-  }));
-  document.getElementById('mod-rot-ccw')?.addEventListener('click', () => transformSelected((m, cx, cy) => {
-    m.points = m.points.map(p => ({ x: cx + (p.y - cy), y: cy - (p.x - cx) }));
-    m.rotation = ((m.rotation || 0) + 270) % 360;
-  }));
-  document.getElementById('mod-flip-h')?.addEventListener('click', () => transformSelected((m, cx) => {
-    m.points = m.points.map(p => ({ x: 2 * cx - p.x, y: p.y }));
-  }));
-  document.getElementById('mod-flip-v')?.addEventListener('click', () => transformSelected((m, _, cy) => {
-    m.points = m.points.map(p => ({ x: p.x, y: 2 * cy - p.y }));
-  }));
-  document.getElementById('mod-duplicate')?.addEventListener('click', () => {
-    const m = state.markups.find(x => x.id === state.selectedId);
-    if (!m || !m.points) return;
-    pushHistory();
-    const copy = JSON.parse(JSON.stringify(m));
-    copy.id = crypto.randomUUID();
-    copy.points = copy.points.map(p => ({ x: p.x + 18, y: p.y + 18 }));
-    state.markups.push(copy);
-    state.selectedId = copy.id;
-    notify();
-  });
-  document.getElementById('clip-copy')?.addEventListener('click', () => {
-    const m = state.markups.find(x => x.id === state.selectedId);
-    if (m) state.clipboardMarkup = JSON.parse(JSON.stringify(m));
-  });
-  document.getElementById('clip-cut')?.addEventListener('click', () => {
-    const idx = state.markups.findIndex(x => x.id === state.selectedId);
-    if (idx === -1) return;
-    pushHistory();
-    state.clipboardMarkup = JSON.parse(JSON.stringify(state.markups[idx]));
-    state.markups.splice(idx, 1);
-    state.selectedId = null;
-    notify();
-  });
-  document.getElementById('clip-paste')?.addEventListener('click', () => {
-    if (!state.clipboardMarkup) return;
-    pushHistory();
-    const copy = JSON.parse(JSON.stringify(state.clipboardMarkup));
-    copy.id = crypto.randomUUID();
-    copy.page = state.currentPage;
-    copy.points = (copy.points || []).map(p => ({ x: p.x + 15, y: p.y + 15 }));
-    state.markups.push(copy);
-    state.selectedId = copy.id;
-    notify();
-  });
+  // Collection actions (MODIFY & CLIPBOARD wired in markup-arrange.js)
   document.getElementById('mod-save-symbol')?.addEventListener('click', () => {
     const m = state.markups.find(x => x.id === state.selectedId);
     if (!m) return;

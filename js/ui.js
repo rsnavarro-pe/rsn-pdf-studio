@@ -14,6 +14,8 @@ import { isWorkbenchForced, isInspectorCollapsed } from './workbench-ui.js';
 import { hasZoomHistory } from './pdf-engine.js';
 import { renderLayoutViews } from './layout-view.js';
 import { syncDocAndAnnotationInspector } from './symbol-palette.js';
+import { getSelectedIds } from './markup-arrange.js';
+import { syncStyleButtons } from './style-painter.js';
 
 const TOOL_HINTS = {
   select: 'Click to select, drag to move, or Shift+Drag to zoom into any region.',
@@ -84,7 +86,9 @@ export function renderUI() {
   document.getElementById('btn-osnap').classList.toggle('active', state.osnap);
   document.getElementById('btn-undo').disabled = state.undoStack.length === 0;
   document.getElementById('btn-redo').disabled = state.redoStack.length === 0;
-  document.getElementById('btn-delete-selected').disabled = !state.selectedId;
+  const selIds = getSelectedIds();
+  document.getElementById('btn-delete-selected').disabled = selIds.length === 0;
+  document.body.classList.toggle('style-paint-cursor', Boolean(state.stylePaintActive));
   document.getElementById('btn-prev-page').disabled = !hasDoc || state.currentPage <= 1;
   document.getElementById('btn-next-page').disabled = !hasDoc || state.currentPage >= state.numPages;
   const zBack = document.getElementById('btn-zoom-back');
@@ -120,6 +124,7 @@ export function renderUI() {
   renderMarkupsInspector();
   renderTakeoffSummary();
   syncPropsCardFromState();
+  syncStyleButtons();
   syncDocAndAnnotationInspector();
   renderOverlay();
   renderComparison();
@@ -136,9 +141,10 @@ function renderMarkupsInspector() {
   }
 
   listEl.innerHTML = '';
+  const selSet = new Set(getSelectedIds());
   for (const m of state.markups) {
     const item = document.createElement('div');
-    item.className = `markup-item${m.id === state.selectedId ? ' selected' : ''}`;
+    item.className = `markup-item${selSet.has(m.id) ? ' selected' : ''}`;
 
     let detail = m.text || m.type;
     if (m.type === 'distance' && m.points.length >= 2) {
@@ -151,13 +157,21 @@ function renderMarkupsInspector() {
 
     item.innerHTML = `
       <div>
-        <strong style="color:${m.color}">${m.type.toUpperCase()}</strong>
+        <strong style="color:${m.color}">${m.type.toUpperCase()}${m.locked ? ' 🔒' : ''}${m.groupId ? ' ⊞' : ''}</strong>
         <div class="markup-meta">${escapeHtml(detail)}</div>
       </div>
       <span class="markup-meta">P${m.page}</span>
     `;
-    item.addEventListener('click', () => {
-      state.selectedId = m.id;
+    item.addEventListener('click', (e) => {
+      if (e.shiftKey) {
+        const cur = getSelectedIds();
+        const next = cur.includes(m.id) ? cur.filter((id) => id !== m.id) : [...cur, m.id];
+        state.selectedIds = next;
+        state.selectedId = next[0] || null;
+      } else {
+        state.selectedIds = [m.id];
+        state.selectedId = m.id;
+      }
       notify();
     });
     listEl.appendChild(item);

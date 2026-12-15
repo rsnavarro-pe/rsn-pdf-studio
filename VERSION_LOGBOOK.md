@@ -14,6 +14,21 @@ This logbook tracks bi-weekly upstream checks against the Open PDF Studio refere
 
 ## Release & Integration History
 
+### `v1.10.0` — 2026-12-15 (Style Painter & Persistent Defaults, Multi-Select & Grouping, Arbitrary Rotation & Arc Flip, Open-Circle Arrowheads, Print Page Tiling & DWFx Opening)
+- **Style Painter & Persistent Tool Defaults (`js/style-painter.js`, `js/markup-props.js`, `js/context-menu.js`, `index.html`):**
+  - Added `Copy Style`, `Paste Style`, and interactive one-click `Paint` (`#btn-paint-style`) carrying over complete visual properties (stroke/fill colors, opacities, line width/style, font family/size/weight/opacity, arrowhead/cloud settings, and all 16 PDF blend modes).
+  - Added `Set Default` (`#btn-set-default-style`) persisting active properties including blend mode in `localStorage` (`rsn_pdf_style_defaults_v1`) and restoring them on startup.
+- **Multi-Select, Grouping, Z-Order Arrange, Lock, Arbitrary Rotation & Arc Flip (`js/markup-arrange.js`, `js/overlay.js`, `js/overlay-draw.js`, `js/exporter.js`, `js/main.js`):**
+  - Added `Shift + Click` multi-selection toggling (including removing already-selected markups from the active selection) and `Ctrl+G` / `Ctrl+Shift+G` grouping & ungrouping.
+  - Added `Bring Forward` (`Ctrl+]`), `Send Backward` (`Ctrl+[`), `Lock / Unlock`, arbitrary-angle rotation (`#mod-rot-deg` / `#mod-rot-apply`) across all shapes including polylines and freehand strokes, and `arcSweep` mirroring on `Flip H` / `Flip V` for CAD arcs.
+- **Open-Circle Line Endings & Crisp Double-Click Finish (`js/markup-props.js`, `js/exporter.js`, `js/overlay.js`, `index.html`):**
+  - Added `Open Circle` (`open-circle`) arrowhead style to `#prop-arrow-head`, live SVG overlay, and `pdf-lib` PDF export.
+  - Deduplicated trailing near-identical vertices when finishing `area`, `perimeter`, `cutout`, `polyline`, and `polygon` markups via double-click.
+- **Multi-Sheet Print Tiling (`js/print-engine.js`, `#print-scale-modal`):**
+  - Added `Page Tiling` (`Letter`, `Tabloid`, `A4`, `A3`) with `0.25"` overlap, live tile grid summary (`#print-tiling-info`), and tile-labeled `1:1` sheet slicing for oversize engineering drawings.
+- **Direct DWFx & Multi-File CAD Opening (`js/dwfx-to-pdf.js`, `js/doc-manager.js`, `js/main.js`):**
+  - Added client-side `.dwfx` (OpenXPS) package parser converting `<Path>`, `<Glyphs>`, and embedded raster sheets via `JSZip` + `pdf-lib` into native PDF tabs alongside multi-file `.pdf`, `.dwg`, and `.dxf` drop/open support.
+
 ### `v1.9.0` — 2026-12-01 (Revision Cloud Attached Notes, All 16 PDF Blend Modes, Rich-Text Callout Recovery, Default Page Display & Spacebar Pan)
 - **Revision Cloud Attached Notes & Anchored Leader Lines (`js/markup-helpers.js`, `js/overlay.js`, `js/geometry.js`, `js/exporter.js`):**
   - Added `+ Note` / `Move Note` attachment for Revision Clouds (`#btn-add-leader`), anchoring a leader line and multi-line note box to the nearest perimeter point of the cloud (`closestRectPerimeterPoint`).
@@ -88,6 +103,24 @@ This logbook tracks bi-weekly upstream checks against the Open PDF Studio refere
 ---
 
 ## Bi-Weekly Upstream Sync Log
+
+### Sync #4 — 2026-12-15 (`v1.10.0` Bi-Weekly Sync: Style Painter, Multi-Select/Grouping, Arbitrary Rotation, Print Page Tiling & DWFx Support)
+- **Sync Date:** `2026-12-15`
+- **Target Version:** `v1.10.0`
+- **Upstream Changes Detected (`OpenAEC-Foundation/open-pdf-studio`):**
+  - **`OpenAEC-Foundation/open-pdf-studio` (`v2026.49.x` – `v2026.51.1`):** *Copy Style*, *Paste Style*, and *Style painter* carrying blend modes and visual properties; persistent blend mode defaults; `Shift + click` selection toggle; `Ctrl+G` / `Ctrl+Shift+G` collections, arrange forward/backward, and locking; arbitrary polyline/freehand rotation and arc horizontal/vertical flipping; open-circle line ending style; double-click completion on area/perimeter measurements; print dialog page tiling across multiple sheets; multi-file opening and direct DWFx opening as PDF.
+- **Features / Fixes Integrated into RSN PDF Studio:**
+  - Modular `js/style-painter.js` (174 lines): `Copy Style`, `Paste Style`, interactive `Paint` cursor mode, and `Set Default` persistence (`localStorage`) including PDF blend modes.
+  - Modular `js/markup-arrange.js` (199 lines): `Shift + Click` multi-selection toggle, `Ctrl+G` / `Ctrl+Shift+G` grouping, `Bring Forward` (`Ctrl+]`) / `Send Backward` (`Ctrl+[`), markup `Lock / Unlock`, arbitrary-angle rotation for all shapes (including polylines/freehand strokes), and `arcSweep` mirroring on `Flip H` / `Flip V`.
+  - Modular `js/dwfx-to-pdf.js` (170 lines): client-side `.dwfx` (OpenXPS) to native PDF converter wired into `js/doc-manager.js` `openFiles()` and multi-file canvas drop (`js/main.js`).
+  - Upgraded `js/print-engine.js` (230 lines) & `#print-scale-modal` with multi-sheet `Page Tiling` (`Letter`, `Tabloid`, `A4`, `A3`, `0.25"` overlap, live tile count preview).
+  - Updated `js/state.js`, `js/markup-props.js`, `js/exporter.js`, `js/overlay.js`, `js/overlay-draw.js`, `js/symbol-palette.js`, `js/context-menu.js`, `js/ui.js`, `workbench.css`, and `index.html` with `open-circle` arrowheads and double-click vertex deduplication.
+- **Verification & Test Suite Status:**
+  - Verified all 44 ES modules with `node --check` (`0` syntax errors).
+  - Verified static DOM ID bindings across all 44 JS modules (`0` missing newly added or static markup IDs; 2 pre-existing dynamically mounted overlay/frame IDs).
+  - Verified unit checks for `style-painter.js` and `markup-arrange.js` (`Shift+Click` toggle, group/ungroup, arc flip sweep toggle, arbitrary rotation, z-order shift, style copy/apply) passed (`UNIT_CHECKS_PASSED`).
+
+---
 
 ### Sync #3 — 2026-12-01 (`v1.9.0` Bi-Weekly Sync: Cloud Notes, 16 PDF Blend Modes, Callout Recovery, Default Page Display & Spacebar Pan)
 - **Sync Date:** `2026-12-01`

@@ -33,9 +33,13 @@ export function focusPropTextEditor(selectAll = true) {
   if (selectAll) el.select();
 }
 
+function getSelectedTargets() {
+  const ids = state.selectedIds?.length ? state.selectedIds : (state.selectedId ? [state.selectedId] : []);
+  return state.markups.filter((m) => ids.includes(m.id));
+}
+
 function getSelectedMarkup() {
-  if (!state.selectedId) return null;
-  return state.markups.find((m) => m.id === state.selectedId) || null;
+  return getSelectedTargets()[0] || null;
 }
 
 export function startAddLeader() {
@@ -53,13 +57,14 @@ export function startAddLeader() {
 }
 
 function applyToSelected(mutator) {
-  const sel = getSelectedMarkup();
-  if (!sel) return;
-  if (lastSyncedId !== sel.id) {
+  const targets = getSelectedTargets().filter((m) => !m.locked);
+  if (!targets.length) return;
+  const key = targets.map((m) => m.id).join(',');
+  if (lastSyncedId !== key) {
     pushHistory();
-    lastSyncedId = sel.id;
+    lastSyncedId = key;
   }
-  mutator(sel);
+  for (const m of targets) mutator(m);
   notify();
 }
 
@@ -185,7 +190,10 @@ export function syncPropsCardFromState() {
     }
   }
 
-  badge.textContent = `Selected: ${sel.type.toUpperCase()}`;
+  const targets = getSelectedTargets();
+  badge.textContent = targets.length > 1
+    ? `Selected: ${targets.length} ITEMS${sel.locked ? ' 🔒' : ''}`
+    : `Selected: ${sel.type.toUpperCase()}${sel.locked ? ' 🔒' : ''}`;
   if (document.activeElement !== textEl) {
     textEl.value = sel.text || '';
   }
@@ -236,6 +244,8 @@ export function drawArrowHeadSvg(g, fromPt, tipPt, style, sizePx, color, sw, cre
 
   if (style === 'dot') {
     g.appendChild(createSvg('circle', { cx: tipPt.x, cy: tipPt.y, r: s * 0.35, fill: color }));
+  } else if (style === 'open-circle') {
+    g.appendChild(createSvg('circle', { cx: tipPt.x, cy: tipPt.y, r: s * 0.36, fill: '#ffffff', stroke: color, 'stroke-width': sw }));
   } else if (style === 'slash') {
     const sx = (ux + px) * (s * 0.55);
     const sy = (uy + py) * (s * 0.55);

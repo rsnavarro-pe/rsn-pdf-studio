@@ -8,6 +8,8 @@ import { exportPdfToDxf } from './pdf-to-dxf.js';
 import { hitTestMarkup, screenToPdf } from './geometry.js';
 import { isDraftingMulti } from './overlay.js';
 import { startAddLeader } from './markup-props.js';
+import { copySelectedStyle, pasteStyleToSelected } from './style-painter.js';
+import { shiftZOrder, toggleLockSelected, groupSelected, ungroupSelected, getSelectedIds } from './markup-arrange.js';
 
 export function initContextMenu() {
   const menu = document.getElementById('ctx-menu');
@@ -27,8 +29,11 @@ export function initContextMenu() {
       const pageMarkups = state.markups.filter((m) => m.page === state.currentPage);
       const hit = [...pageMarkups].reverse().find((m) => hitTestMarkup(m, pt, 10 / state.zoom));
       if (hit) {
-        state.selectedId = hit.id;
-        notify();
+        if (!getSelectedIds().includes(hit.id)) {
+          state.selectedIds = [hit.id];
+          state.selectedId = hit.id;
+          notify();
+        }
       }
     }
 
@@ -49,13 +54,21 @@ export function initContextMenu() {
 }
 
 function buildMenuItems(menu, scroller, closeMenu) {
-  const sel = state.selectedId ? state.markups.find((m) => m.id === state.selectedId) : null;
-  const canLeader = Boolean(sel && (sel.type === 'arrow' || sel.type === 'callout'));
+  const selIds = getSelectedIds();
+  const sel = selIds.length ? state.markups.find((m) => m.id === selIds[0]) : null;
+  const canLeader = Boolean(sel && (sel.type === 'arrow' || sel.type === 'callout' || sel.type === 'cloud'));
   const items = [
     { label: 'Select (V)', action: () => setTool('select') },
     { label: 'Pan (H)', action: () => setTool('pan') },
     { sep: true },
-    { label: '+ Add Leader Branch', disabled: !canLeader, action: startAddLeader },
+    { label: '+ Add Leader / Note', disabled: !canLeader, action: startAddLeader },
+    { label: 'Copy Style', disabled: !sel, action: copySelectedStyle },
+    { label: 'Paste Style', disabled: !sel || !state.copiedStyle, action: pasteStyleToSelected },
+    { label: 'Bring Forward (Ctrl+])', disabled: !sel, action: () => shiftZOrder('forward') },
+    { label: 'Send Backward (Ctrl+[)', disabled: !sel, action: () => shiftZOrder('backward') },
+    { label: sel?.locked ? 'Unlock Markup' : 'Lock Markup', disabled: !sel, action: toggleLockSelected },
+    { label: 'Group (Ctrl+G)', disabled: selIds.length < 2, action: groupSelected },
+    { label: 'Ungroup (Ctrl+Shift+G)', disabled: !sel?.groupId, action: ungroupSelected },
     { sep: true },
     { label: 'Measure Distance (M)', action: () => setTool('distance') },
     { label: 'Measure Area (A)', action: () => setTool('area') },

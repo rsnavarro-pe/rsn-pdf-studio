@@ -13,6 +13,9 @@ export const state = {
 
   activeTool: 'select', // select | pan | calibrate | distance | perimeter | area | count | cloud | callout | arrow | rect | text | stamp
   selectedId: null,
+  selectedIds: [],
+  copiedStyle: null,
+  stylePaintActive: false,
   addingLeaderToId: null,
   osnap: true,
   snapModes: {
@@ -94,7 +97,8 @@ export function notify() {
 export function setTool(tool) {
   state.activeTool = tool;
   state.addingLeaderToId = null;
-  if (tool !== 'select') state.selectedId = null;
+  state.stylePaintActive = false;
+  if (tool !== 'select') { state.selectedId = null; state.selectedIds = []; }
   notify();
 }
 
@@ -108,14 +112,21 @@ export function addMarkup(markup) {
   pushHistory();
   state.markups.push(markup);
   state.selectedId = markup.id;
+  state.selectedIds = [markup.id];
   notify();
 }
 
 export function deleteSelectedMarkup() {
-  if (!state.selectedId) return;
+  const ids = state.selectedIds?.length ? state.selectedIds : (state.selectedId ? [state.selectedId] : []);
+  if (!ids.length) return;
+  const delSet = new Set(ids);
+  const deletable = state.markups.filter((m) => delSet.has(m.id) && !m.locked);
+  if (!deletable.length) return;
   pushHistory();
-  state.markups = state.markups.filter((m) => m.id !== state.selectedId);
-  state.selectedId = null;
+  const remSet = new Set(deletable.map((m) => m.id));
+  state.markups = state.markups.filter((m) => !remSet.has(m.id));
+  state.selectedIds = ids.filter((id) => !remSet.has(id));
+  state.selectedId = state.selectedIds[0] || null;
   notify();
 }
 
@@ -124,6 +135,7 @@ export function undo() {
   state.redoStack.push(JSON.stringify(state.markups));
   state.markups = JSON.parse(state.undoStack.pop());
   state.selectedId = null;
+  state.selectedIds = [];
   notify();
 }
 
@@ -132,6 +144,7 @@ export function redo() {
   state.undoStack.push(JSON.stringify(state.markups));
   state.markups = JSON.parse(state.redoStack.pop());
   state.selectedId = null;
+  state.selectedIds = [];
   notify();
 }
 
@@ -149,6 +162,7 @@ export function clearDocumentState(bytes, name, numPages) {
   state.undoStack = [];
   state.redoStack = [];
   state.selectedId = null;
+  state.selectedIds = [];
   notify();
 }
 

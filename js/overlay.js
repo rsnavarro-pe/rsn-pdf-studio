@@ -11,6 +11,8 @@ import { createSvg, drawMarkupSvg, createWheelZoomHandler } from './overlay-draw
 import { getDefaultMarkupStyle, focusPropTextEditor } from './markup-props.js';
 import { getSearchHighlights } from './search.js';
 import { handleEditTextClick, openInlineTextEditor, closeInlineTextEditor } from './text-edit.js';
+import { getSelectedIds, getSelectedMarkups, selectMarkupWithModifiers } from './markup-arrange.js';
+import { paintMarkupWithCopiedStyle } from './style-painter.js';
 
 let svgEl = null, scrollerEl = null, draft = null, panStart = null, erasing = false;
 let dragMove = null, onCalibrateCallback = null, activeSnapPt = null, leaderPreviewPt = null;
@@ -27,7 +29,8 @@ export function initOverlay(onCalibrate) {
   scrollerEl.addEventListener('wheel', createWheelZoomHandler(scrollerEl, state, renderOverlay, renderCurrentPage), { passive: false });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (state.addingLeaderToId) { state.addingLeaderToId = null; leaderPreviewPt = null; notify(); }
+      if (state.stylePaintActive) { state.stylePaintActive = false; notify(); }
+      else if (state.addingLeaderToId) { state.addingLeaderToId = null; leaderPreviewPt = null; notify(); }
       else if (draft) { draft = null; renderOverlay(); }
       else if (state.activeTool !== 'select') setTool('select');
     }
@@ -92,8 +95,14 @@ function onPointerDown(e) {
 
   if (tool === 'select') {
     const pageMarkups = state.markups.filter((m) => m.page === state.currentPage);
+    if (state.stylePaintActive) {
+      const hit = [...pageMarkups].reverse().find((m) => hitTestMarkup(m, pt, 10 / state.zoom));
+      if (hit) paintMarkupWithCopiedStyle(hit);
+      else { state.stylePaintActive = false; notify(); }
+      return;
+    }
     const curSel = state.selectedId ? pageMarkups.find((m) => m.id === state.selectedId) : null;
-    if (curSel) {
+    if (curSel && !curSel.locked && !e.shiftKey) {
       const vIdx = curSel.points.findIndex((v) => distPt(v, pt) <= 9 / state.zoom);
       if (vIdx >= 0) {
         dragMove = { markup: curSel, lastPt: pt, vertexIdx: vIdx, pushed: false };
@@ -102,10 +111,13 @@ function onPointerDown(e) {
       }
     }
     const hit = [...pageMarkups].reverse().find((m) => hitTestMarkup(m, pt, 10 / state.zoom));
-    state.selectedId = hit ? hit.id : null;
-    if (hit) {
-      dragMove = { markup: hit, lastPt: pt, vertexIdx: null, pushed: false };
-      svgEl.setPointerCapture(e.pointerId);
+    selectMarkupWithModifiers(hit, e.shiftKey);
+    if (hit && !e.shiftKey) {
+      const movable = getSelectedMarkups().filter((m) => m.page === state.currentPage && !m.locked);
+      if (movable.length) {
+        dragMove = { markups: movable, lastPt: pt, vertexIdx: null, pushed: false };
+        svgEl.setPointerCapture(e.pointerId);
+      }
     }
     notify();
     return;
@@ -196,7 +208,9 @@ function onPointerMove(e) {
       if (dragMove.vertexIdx != null) {
         dragMove.markup.points[dragMove.vertexIdx] = { x: pt.x, y: pt.y };
       } else {
-        dragMove.markup.points = dragMove.markup.points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+        for (const m of (dragMove.markups || [dragMove.markup])) {
+          m.points = m.points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+        }
       }
       dragMove.lastPt = pt;
       renderOverlay();
@@ -296,7 +310,8 @@ function onRightClickFinish(e) {
 
 function finishMultiDraft() {
   if (!draft || !draft.multi) return;
-  const pts = draft.points.slice(0, -1);
+  const rawPts = draft.points.slice(0, -1);
+  const pts = rawPts.filter((p, i) => i === 0 || distPt(p, rawPts[i - 1]) >= 1.5);
   const type = draft.type;
   draft = null;
   if (pts.length < ((type === 'perimeter' || type === 'polyline') ? 2 : 3)) { renderOverlay(); return; }
@@ -304,11 +319,12 @@ function finishMultiDraft() {
 }
 
 function eraseAtPoint(pt) {
-  const idx = state.markups.findIndex((m) => m.page === state.currentPage && hitTestMarkup(m, pt, 10 / state.zoom));
+  const idx = state.markups.findIndex((m) => m.page === state.currentPage && !m.locked && hitTestMarkup(m, pt, 10 / state.zoom));
   if (idx >= 0) {
     pushHistory();
     state.markups.splice(idx, 1);
     state.selectedId = null;
+    state.selectedIds = [];
     notify();
   }
 }
@@ -317,8 +333,9 @@ export function renderOverlay() {
   if (!svgEl) return;
   svgEl.innerHTML = '';
 
+  const selSet = new Set(getSelectedIds());
   for (const m of state.markups.filter((x) => x.page === state.currentPage)) {
-    drawMarkupSvg(svgEl, m, toScreen, state, m.id === state.selectedId, false);
+    drawMarkupSvg(svgEl, m, toScreen, state, selSet.has(m.id), false);
   }
   const { rects: hiRects, activeRect } = getSearchHighlights(state.currentPage);
   for (const r of hiRects) {

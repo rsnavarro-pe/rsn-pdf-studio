@@ -393,3 +393,4 @@ body.pdf-grid #page-stage::after {
 .dm-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .canvas-scroller.space-pan { cursor: grab !important; }
 .canvas-scroller.space-pan:active { cursor: grabbing !important; }
+body.style-paint-cursor #overlay-svg { cursor: crosshair !important; }

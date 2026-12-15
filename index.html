@@ -44,7 +44,7 @@
               <div class="craft-dd-menu craft-dd-wide" id="file-export-dd">
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">OPEN &amp; CREATE</div>
-                  <label class="craft-dd-item" for="pdf-file-input" style="cursor:pointer"><span class="dd-ico" style="color:#60a5fa">📁</span>Open PDF(s)… (select multiple) <kbd>Ctrl+O</kbd></label>
+                  <label class="craft-dd-item" for="pdf-file-input" style="cursor:pointer"><span class="dd-ico" style="color:#60a5fa">📁</span>Open PDF / CAD (DWFx, DWG, DXF)… <kbd>Ctrl+O</kbd></label>
                   <button id="btn-load-sample" type="button" class="craft-dd-item"><span class="dd-ico" style="color:#34d399">📐</span>Open Sample Floor Plan</button>
                   <button type="button" class="craft-dd-item" data-open-hub="CONVERT" data-hub-q="Blank PDF"><span class="dd-ico" style="color:#34d399">📄</span>New Blank PDF…</button>
                   <label class="craft-dd-item" for="project-file-input" style="cursor:pointer"><span class="dd-ico" style="color:#a78bfa">📂</span>Open Project (.rsn.json)</label>
@@ -273,8 +273,8 @@
           </div>
 
           <div class="file-actions">
-            <label class="btn btn-primary btn-sm" for="pdf-file-input">📁 Open PDF</label>
-            <input id="pdf-file-input" type="file" accept="application/pdf" multiple hidden />
+            <label class="btn btn-primary btn-sm" for="pdf-file-input">📁 Open PDF / CAD</label>
+            <input id="pdf-file-input" type="file" accept="application/pdf,.pdf,.dwfx,.dxf,.dwg" multiple hidden />
             <input id="project-file-input" type="file" accept=".json,.rsn.json,application/json" hidden />
 
             <button type="button" id="btn-file-exit" class="btn btn-secondary btn-sm" title="Exit — close all documents and return to the Welcome screen">⏻ Exit</button>
@@ -386,11 +386,20 @@
           <div class="ribbon-group-row">
             <button type="button" id="mod-rot-cw" class="draw-tool-btn" title="Rotate Selected Markup 90° Clockwise">↻<span>Rot CW</span></button>
             <button type="button" id="mod-rot-ccw" class="draw-tool-btn" title="Rotate Selected Markup 90° Counter-Clockwise">↺<span>Rot CCW</span></button>
+            <div style="display:flex;align-items:center;gap:2px" title="Rotate Selected Markups by Arbitrary Angle (°)">
+              <input id="mod-rot-deg" type="number" value="15" min="-360" max="360" step="5" style="width:44px;height:24px;font-size:11px;padding:0 3px" />
+              <button type="button" id="mod-rot-apply" class="draw-tool-btn" title="Apply Arbitrary Angle Rotation">∠<span>Rot°</span></button>
+            </div>
             <button type="button" id="mod-flip-h" class="draw-tool-btn" title="Flip Selected Markup Horizontally">⇆<span>Flip H</span></button>
             <button type="button" id="mod-flip-v" class="draw-tool-btn" title="Flip Selected Markup Vertically">⇅<span>Flip V</span></button>
+            <button type="button" id="mod-bring-fwd" class="draw-tool-btn" title="Bring Forward (Ctrl+])">⬆<span>Fwd</span></button>
+            <button type="button" id="mod-send-back" class="draw-tool-btn" title="Send Backward (Ctrl+[)">⬇<span>Back</span></button>
+            <button type="button" id="mod-lock" class="draw-tool-btn" title="Lock / Unlock Selected Markups">🔒<span>Lock</span></button>
+            <button type="button" id="mod-group" class="draw-tool-btn" title="Group Selected Markups (Ctrl+G)">⊞<span>Group</span></button>
+            <button type="button" id="mod-ungroup" class="draw-tool-btn" title="Explode Group (Ctrl+Shift+G)">⊟<span>Ungrp</span></button>
             <button type="button" id="mod-duplicate" class="draw-tool-btn" title="Duplicate / Array Selected Markup">⧉<span>Clone</span></button>
           </div>
-          <div class="ribbon-group-label">MODIFY</div>
+          <div class="ribbon-group-label">MODIFY &amp; ARRANGE</div>
         </div>
 
         <span class="slim-sep"></span>
@@ -803,6 +812,7 @@
                   <option value="open">Open V-Arrow</option>
                   <option value="slash">45° Arch Tick</option>
                   <option value="dot">Leader Dot</option>
+                  <option value="open-circle">Open Circle</option>
                   <option value="both">Double-Ended</option>
                 </select>
                 <input id="prop-arrow-size" type="number" min="6" max="28" value="11" style="width:44px" title="Arrowhead Size (pt)" />
@@ -829,6 +839,15 @@
                 <option value="color">Color</option>
                 <option value="luminosity">Luminosity</option>
               </select>
+            </div>
+            <div class="prop-row">
+              <label>Style Actions</label>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0">
+                <button type="button" id="btn-copy-style" class="btn btn-secondary btn-sm" style="padding:3px 7px" title="Copy visual style (colors, stroke, font, blend mode)" disabled>Copy Style</button>
+                <button type="button" id="btn-paste-style" class="btn btn-secondary btn-sm" style="padding:3px 7px" title="Paste copied style onto selected markups" disabled>Paste</button>
+                <button type="button" id="btn-paint-style" class="btn btn-secondary btn-sm" style="padding:3px 7px" title="Style Painter: click another markup to apply copied style" disabled>🖌 Paint</button>
+                <button type="button" id="btn-set-default-style" class="btn btn-secondary btn-sm" style="padding:3px 7px" title="Save current properties & blend mode as default style">Set Default</button>
+              </div>
             </div>
             <div class="prop-row">
               <label for="prop-cloud-arc">Cloud Arc (pt)</label>
@@ -1429,6 +1448,18 @@
           <option value="150">Standard Draft (150 DPI)</option>
         </select>
       </div>
+
+      <div class="prop-row">
+        <label for="print-scale-tiling">Page Tiling</label>
+        <select id="print-scale-tiling" class="select-sm">
+          <option value="none">None (Full Sheet)</option>
+          <option value="letter">Tile across Letter (8.5" × 11")</option>
+          <option value="tabloid">Tile across Tabloid (11" × 17")</option>
+          <option value="a4">Tile across A4 (210 × 297 mm)</option>
+          <option value="a3">Tile across A3 (297 × 420 mm)</option>
+        </select>
+      </div>
+      <p id="print-tiling-info" style="font-size:11px;color:var(--text-muted);margin:4px 0 6px;line-height:1.35">Prints each PDF page as a single full-size sheet.</p>
 
       <div style="background:var(--lcd-bg);padding:8px 10px;border-radius:4px;font-size:11px;color:var(--text-muted);margin:8px 0;line-height:1.4">
         💡 <strong>Tip for Scale Accuracy:</strong> In the browser's system print dialog, make sure <em>Margins</em> are set to <strong>None</strong> and <em>Scale</em> is set to <strong>100% / Actual Size</strong>.

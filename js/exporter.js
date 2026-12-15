@@ -189,7 +189,8 @@ export async function buildAnnotatedPdfBytes() {
       const [a, b] = m.points;
       if (m.type === 'arc') {
         const r = Math.max(8, Math.hypot(b.x - a.x, b.y - a.y) * 0.72);
-        page.drawSvgPath(`M ${a.x} ${a.y} A ${r} ${r} 0 0 1 ${b.x} ${b.y}`, { x: 0, y: height, borderColor: color, borderWidth: sw });
+        const sweep = m.arcSweep === 0 ? 0 : 1;
+        page.drawSvgPath(`M ${a.x} ${a.y} A ${r} ${r} 0 0 ${sweep} ${b.x} ${b.y}`, { x: 0, y: height, borderColor: color, borderWidth: sw });
       } else {
         page.drawRectangle({ x: Math.min(a.x, b.x), y: toPdfY(Math.max(a.y, b.y)), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y), borderColor: color, borderWidth: sw });
       }
@@ -258,8 +259,10 @@ function drawArrowPdf(page, fromPt, tipPt, toPdfY, size, sw, color, headStyle = 
   const px = -uy;
   const py = ux;
   const s = Math.max(6, size);
-  if (headStyle === 'dot') {
-    page.drawCircle({ x: tipPt.x, y: toPdfY(tipPt.y), size: Math.max(2.5, s * 0.28), color, borderColor: color, borderWidth: sw });
+  if (headStyle === 'dot' || headStyle === 'open-circle') {
+    const opts = { x: tipPt.x, y: toPdfY(tipPt.y), size: Math.max(2.5, s * 0.3), borderColor: color, borderWidth: sw };
+    if (headStyle === 'dot') opts.color = color;
+    page.drawCircle(opts);
     return;
   }
   if (headStyle === 'slash') {

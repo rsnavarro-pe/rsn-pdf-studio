@@ -8,6 +8,9 @@ import { buildAnnotatedPdfBytes } from './exporter.js';
 import { triggerDownload } from './pdf-tools-org.js';
 import { recordRecentFile, clearWorkbenchForce } from './workbench-ui.js';
 import { openMergeDialog } from './doc-merge.js';
+import { dwfxBytesToPdfBytes } from './dwfx-to-pdf.js';
+import { dxfTextToPdfBytes } from './dxf-to-pdf.js';
+import { dwgBytesToPdfBytes } from './dwg-to-pdf.js';
 
 const docs = [];
 let activeId = null;
@@ -98,7 +101,7 @@ export async function activateDoc(id) {
 }
 
 function resetState() {
-  Object.assign(state, { pdfBytes: null, pdfName: '', numPages: 0, currentPage: 1, markups: [], undoStack: [], redoStack: [], selectedId: null });
+  Object.assign(state, { pdfBytes: null, pdfName: '', numPages: 0, currentPage: 1, markups: [], undoStack: [], redoStack: [], selectedId: null, selectedIds: [] });
   activeId = null;
   const th = document.getElementById('thumbnails-list');
   if (th) th.innerHTML = '';
@@ -131,13 +134,30 @@ export async function openFiles(fileList) {
   clearWorkbenchForce();
   for (const f of files) {
     try {
-      hint(`Opening ${f.name}…`);
-      const buf = await f.arrayBuffer();
-      await loadPdfA(buf, f.name);
-      recordRecentFile(f.name, state.numPages, buf.byteLength);
+      const low = f.name.toLowerCase();
+      let buf, openName = f.name;
+      if (low.endsWith('.dwfx')) {
+        const res = await dwfxBytesToPdfBytes(await f.arrayBuffer(), window.PDFLib, hint);
+        buf = res.pdfBytes.buffer;
+        openName = f.name.replace(/\.dwfx$/i, '.pdf');
+      } else if (low.endsWith('.dxf')) {
+        hint(`Converting DXF ${f.name}…`);
+        const bytes = await dxfTextToPdfBytes(await f.text(), window.PDFLib);
+        buf = bytes.buffer;
+        openName = f.name.replace(/\.dxf$/i, '.pdf');
+      } else if (low.endsWith('.dwg')) {
+        const res = await dwgBytesToPdfBytes(await f.arrayBuffer(), window.PDFLib, hint);
+        buf = res.pdfBytes.buffer;
+        openName = f.name.replace(/\.dwg$/i, '.pdf');
+      } else {
+        hint(`Opening ${f.name}…`);
+        buf = await f.arrayBuffer();
+      }
+      await loadPdfA(buf, openName);
+      recordRecentFile(openName, state.numPages, buf.byteLength);
     } catch (err) { hint(`Could not open ${f.name}: ${err?.message || err}`); }
   }
-  hint(files.length > 1 ? `Opened ${files.length} PDFs — switch using the tabs above the canvas.` : 'Ready.');
+  hint(files.length > 1 ? `Opened ${files.length} files — switch using the tabs above the canvas.` : 'Ready.');
 }
 
 export async function saveDoc(asNew) {

@@ -25,6 +25,8 @@ import { initLayoutView, getSpreadCompanionPage } from './layout-view.js';
 import { initSymbolPalette } from './symbol-palette.js';
 import { initDocManager, openFiles } from './doc-manager.js';
 import { initViewportPrefs } from './viewport-prefs.js';
+import { initStylePainter } from './style-painter.js';
+import { initMarkupArrange, groupSelected, ungroupSelected, shiftZOrder } from './markup-arrange.js';
 import { renderUI } from './ui.js';
 
 let pendingCalibratePtSpan = 0;
@@ -47,6 +49,8 @@ async function init() {
   initPrintModal();
   initLayoutView();
   initSymbolPalette();
+  initStylePainter();
+  initMarkupArrange();
   initDocManager();
   initViewportPrefs(document.getElementById('canvas-scroller'), renderCurrentPage, fitPageWidth, fitWholePage);
   initWorkbenchUI(async () => {
@@ -131,10 +135,8 @@ function bindFileEvents() {
   scroller.addEventListener('dragover', (e) => e.preventDefault());
   scroller.addEventListener('drop', async (e) => {
     e.preventDefault();
-    const file = e.dataTransfer?.files?.[0];
-    if (file && file.type === 'application/pdf') {
-      await loadPdfA(await file.arrayBuffer(), file.name);
-    }
+    const files = [...(e.dataTransfer?.files || [])].filter((f) => /\.(pdf|dwfx|dxf|dwg)$/i.test(f.name) || f.type === 'application/pdf');
+    if (files.length) await openFiles(files);
   });
 }
 
@@ -280,11 +282,21 @@ function bindKeyboardShortcuts() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); openPrintModal(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+      e.preventDefault();
+      if (e.shiftKey) ungroupSelected();
+      else groupSelected();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === ']') { e.preventDefault(); shiftZOrder('forward'); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === '[') { e.preventDefault(); shiftZOrder('backward'); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && state.activeTool === 'select') {
       e.preventDefault();
       const onPage = state.markups.filter((m) => m.page === state.currentPage);
       if (onPage.length > 0) {
-        state.selectedId = state.selectedId ? null : onPage[0].id;
+        const nextIds = (state.selectedIds?.length === onPage.length) ? [] : onPage.map((m) => m.id);
+        state.selectedIds = nextIds;
+        state.selectedId = nextIds[0] || null;
         notify();
       }
       return;
