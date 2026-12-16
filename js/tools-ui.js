@@ -186,7 +186,7 @@ export function initPdfTools() {
   const runPdf2Dxf = (buf, name) => {
     const scope = document.getElementById('tool-dxf-scope').value;
     return runSafe(setStatus, () => exportPdfToDxf(
-      buf, name, scope, state.currentPage, state.unitsPerPt, setStatus,
+      buf, name, scope, state.currentPage, state.unitsPerPt, state.unit, setStatus,
     ));
   };
   document.getElementById('tool-pdf2dxf-current').addEventListener('click', () => {

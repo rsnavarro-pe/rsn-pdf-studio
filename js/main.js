@@ -111,6 +111,7 @@ function bindFileEvents() {
         'single',
         state.currentPage,
         state.unitsPerPt,
+        state.unit,
         (msg) => { hint.textContent = msg; },
       );
     } catch (err) {

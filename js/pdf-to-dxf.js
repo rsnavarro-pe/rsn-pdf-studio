@@ -8,22 +8,24 @@
 import { triggerDownload } from './pdf-tools-org.js';
 import { extractRasterDxfEntities } from './dxf-raster.js';
 
-export async function exportPdfToDxf(arrayBuffer, baseName, scope, currentPage, unitsPerPt, onStatus = () => {}) {
+export async function exportPdfToDxf(arrayBuffer, baseName, scope, currentPage, unitsPerPt, unit, onStatus = () => {}) {
   const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer).slice() }).promise;
   const cleanName = baseName.replace(/\.pdf$/i, '');
   const scale = unitsPerPt || 1;
+  const insunits = dxfInsUnits(unit, !!unitsPerPt);
+  const ocgNames = await getOcgLayerNames(doc);
 
   if (scope === 'single') {
     onStatus(`Extracting DXF geometry from page ${currentPage}...`);
     const page = await doc.getPage(currentPage);
-    const dxf = await pdfPageToDxf(page, window.pdfjsLib.OPS, scale, onStatus);
+    const dxf = await pdfPageToDxf(page, window.pdfjsLib.OPS, scale, onStatus, insunits, ocgNames);
     triggerDownload(new Blob([dxf], { type: 'application/dxf' }), `${cleanName}_page_${currentPage}.dxf`);
     onStatus(`Exported page ${currentPage} to ${cleanName}_page_${currentPage}.dxf.`);
     return;
   }
 
   if (scope === 'grid') {
-    const dxf = await exportPagesGridDxf(doc, window.pdfjsLib.OPS, scale, onStatus);
+    const dxf = await exportPagesGridDxf(doc, window.pdfjsLib.OPS, scale, onStatus, insunits, ocgNames);
     triggerDownload(new Blob([dxf], { type: 'application/dxf' }), `${cleanName}_grid.dxf`);
     onStatus(`Exported ${doc.numPages} pages as a single DXF grid (${cleanName}_grid.dxf).`);
     return;
@@ -33,14 +35,14 @@ export async function exportPdfToDxf(arrayBuffer, baseName, scope, currentPage, 
   for (let p = 1; p <= doc.numPages; p++) {
     onStatus(`Extracting DXF for sheet ${p} / ${doc.numPages}...`);
     const page = await doc.getPage(p);
-    const dxf = await pdfPageToDxf(page, window.pdfjsLib.OPS, scale, onStatus);
+    const dxf = await pdfPageToDxf(page, window.pdfjsLib.OPS, scale, onStatus, insunits, ocgNames);
     zip.file(`${cleanName}_sheet_${String(p).padStart(2, '0')}.dxf`, dxf);
   }
   triggerDownload(await zip.generateAsync({ type: 'blob' }), `${cleanName}_dxf_set.zip`);
   onStatus(`Exported ${doc.numPages} DXF sheets to ${cleanName}_dxf_set.zip.`);
 }
 
-async function exportPagesGridDxf(doc, OPS, scale, onStatus) {
+async function exportPagesGridDxf(doc, OPS, scale, onStatus, insunits = 0, ocgNames = null) {
   const cols = Math.ceil(Math.sqrt(doc.numPages));
   const gap = 36 * scale;
   const allLines = [], allPolys = [], allTexts = [], allArcs = [];
@@ -50,7 +52,7 @@ async function exportPagesGridDxf(doc, OPS, scale, onStatus) {
   for (let p = 1; p <= doc.numPages; p++) {
     onStatus(`Assembling grid sheet ${p} / ${doc.numPages}...`);
     const page = await doc.getPage(p);
-    const ext = await extractPageDxfData(page, OPS, scale, onStatus);
+    const ext = await extractPageDxfData(page, OPS, scale, onStatus, ocgNames);
 
     ext.lines.forEach((l) => allLines.push({ ...l, a: { x: l.a.x + curX, y: l.a.y - curY }, b: { x: l.b.x + curX, y: l.b.y - curY } }));
     ext.polylines.forEach((pl) => allPolys.push({ ...pl, pts: pl.pts.map((pt) => ({ x: pt.x + curX, y: pt.y - curY })) }));
@@ -64,20 +66,63 @@ async function exportPagesGridDxf(doc, OPS, scale, onStatus) {
     if (p % cols === 0) { curX = 0; curY += rowMaxH + gap; rowMaxH = 0; }
     else { curX += ext.w + gap; }
   }
-  return buildDxfAscii(maxExtW, maxExtH, allLines, allPolys, allTexts, allArcs);
+  return buildDxfAscii(maxExtW, maxExtH, allLines, allPolys, allTexts, allArcs, insunits);
 }
 
-export async function pdfPageToDxf(page, OPS, scale = 1, onStatus = () => {}) {
-  const data = await extractPageDxfData(page, OPS, scale, onStatus);
-  return buildDxfAscii(data.w, data.h, data.lines, data.polylines, data.texts, data.arcs);
+export async function pdfPageToDxf(page, OPS, scale = 1, onStatus = () => {}, insunits = 0, ocgNames = null) {
+  const data = await extractPageDxfData(page, OPS, scale, onStatus, ocgNames);
+  return buildDxfAscii(data.w, data.h, data.lines, data.polylines, data.texts, data.arcs, insunits);
 }
 
-async function extractPageDxfData(page, OPS, scale, onStatus) {
+// Maps the DXF $INSUNITS header variable (AutoCAD's unit-code enum) from this app's display-unit
+// string. Uncalibrated drawings have no real-world unit (geometry is raw PDF points), so they are
+// correctly unitless (0) rather than defaulting to meters or another unit that isn't actually true.
+function dxfInsUnits(unit, calibrated) {
+  if (!calibrated) return 0; // 0 = Unitless
+  const map = { in: 1, ft: 2, mm: 4, cm: 5, m: 6 };
+  return map[unit] ?? 0;
+}
+
+// Best-effort PDF Optional Content Group (the PDF spec's native "layers") name lookup, id -> DXF-safe
+// layer name. Not all PDF producers populate this, and marked-content attribution inside a page's
+// operator list is itself best-effort (see extractPageDxfData) -- when it isn't available, entities
+// keep falling back to the existing fixed layer names (PDF_VECTORS, PDF_TEXT, etc.) unchanged.
+async function getOcgLayerNames(doc) {
+  try {
+    const config = await doc.getOptionalContentConfig();
+    const groups = config?.getGroups?.();
+    if (!groups) return null;
+    const map = new Map();
+    for (const id of Object.keys(groups)) {
+      const name = groups[id]?.name;
+      if (name) map.set(id, sanitizeDxfLayerName(name));
+    }
+    return map.size ? map : null;
+  } catch {
+    return null; // no optional content, or this pdf.js build/document doesn't support it -- degrade quietly
+  }
+}
+
+function sanitizeDxfLayerName(name) {
+  // DXF layer names may not contain <>/\":;?*|,=` or control characters.
+  const cleaned = String(name).replace(/[<>/\\":;?*|,=`\x00-\x1f]/g, '_').trim();
+  return (cleaned || 'PDF_LAYER').slice(0, 64);
+}
+
+async function extractPageDxfData(page, OPS, scale, onStatus, ocgNames = null) {
   const vp = page.getViewport({ scale: 1 });
   const opList = await page.getOperatorList();
   const textContent = await page.getTextContent();
 
   const lines = [], polylines = [], texts = [], rawArcs = [];
+  // Marked-content (BDC/EMC) layer-name stack, independent of the q/Q graphics-state stack below.
+  // Best-effort: only a plain OCG reference (not an OCMD with a visibility expression) resolves to
+  // a name; anything else leaves curLayer() falling back to the caller's default layer.
+  const mcStack = [];
+  const curLayer = () => {
+    for (let i = mcStack.length - 1; i >= 0; i--) if (mcStack[i]) return mcStack[i];
+    return null;
+  };
   let gs = { ctm: [1, 0, 0, 1, 0, 0], aci: 7, lw: 25 };
   const stack = [];
   let subpaths = [], curSub = [];
@@ -87,13 +132,13 @@ async function extractPageDxfData(page, OPS, scale, onStatus) {
     curSub.push({ x: p.x * scale, y: p.y * scale });
   };
   const finishSub = (close = false) => {
-    if (curSub.length >= 2) subpaths.push({ pts: curSub, closed: close, aci: gs.aci, lw: gs.lw });
+    if (curSub.length >= 2) subpaths.push({ pts: curSub, closed: close, aci: gs.aci, lw: gs.lw, layer: curLayer() });
     curSub = [];
   };
   const commitPath = (closeAll = false) => {
     finishSub(closeAll);
     for (const sp of subpaths) {
-      if (sp.pts.length === 2 && !sp.closed) lines.push({ a: sp.pts[0], b: sp.pts[1], aci: sp.aci, lw: sp.lw });
+      if (sp.pts.length === 2 && !sp.closed) lines.push({ a: sp.pts[0], b: sp.pts[1], aci: sp.aci, lw: sp.lw, layer: sp.layer });
       else if (sp.pts.length >= 2) polylines.push(sp);
     }
     subpaths = [];
@@ -114,7 +159,7 @@ async function extractPageDxfData(page, OPS, scale, onStatus) {
           // This segment is (within tolerance) a true circular arc -- break the straight-segment
           // subpath here, record the arc, and resume the polyline/line chain from the arc's endpoint.
           finishSub(false);
-          rawArcs.push({ ...arcFit, aci: gs.aci, lw: gs.lw });
+          rawArcs.push({ ...arcFit, aci: gs.aci, lw: gs.lw, layer: curLayer() });
           curSub.push(p3);
         } else {
           sampleCubic(p0, p1, p2, p3, 16).forEach((pt) => curSub.push(pt));
@@ -145,6 +190,11 @@ async function extractPageDxfData(page, OPS, scale, onStatus) {
     else if ([OPS.stroke, OPS.closeStroke, OPS.fill, OPS.eoFill, OPS.fillStroke, OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke].includes(fn)) {
       commitPath(fn === OPS.closeStroke || fn === OPS.closeFillStroke || fn === OPS.closeEOFillStroke);
     } else if (fn === OPS.endPath) { subpaths = []; curSub = []; }
+    else if (fn === OPS.beginMarkedContentProps) {
+      const [tag, props] = args;
+      mcStack.push(tag === 'OC' && props?.type === 'OCG' && ocgNames ? ocgNames.get(props.id) || null : null);
+    } else if (fn === OPS.beginMarkedContent) { mcStack.push(null); }
+    else if (fn === OPS.endMarkedContent) { mcStack.pop(); }
   }
 
   for (const item of textContent.items) {
@@ -165,20 +215,39 @@ async function extractPageDxfData(page, OPS, scale, onStatus) {
   return { w: vp.width * scale, h: vp.height * scale, lines, polylines, texts, arcs };
 }
 
-function buildDxfAscii(extW, extH, lines, polylines, texts, arcs = []) {
+const DEFAULT_DXF_LAYERS = ['PDF_VECTORS', 'PDF_TEXT', 'PDF_RASTER_VECTORS', 'PDF_OCR_TEXT'];
+
+function buildDxfAscii(extW, extH, lines, polylines, texts, arcs = [], insunits = 0) {
+  // Every entity below resolves its own layer with `|| 'PDF_VECTORS'`/`'PDF_TEXT'`, so collect the
+  // same resolved names here (not the raw .layer field, which may be null) to build a matching
+  // TABLES/LAYER section -- otherwise entities would reference layers no TABLES entry defines.
+  const layerNames = new Set(DEFAULT_DXF_LAYERS);
+  lines.forEach((l) => layerNames.add(l.layer || 'PDF_VECTORS'));
+  polylines.forEach((p) => layerNames.add(p.layer || 'PDF_VECTORS'));
+  texts.forEach((t) => layerNames.add(t.layer || 'PDF_TEXT'));
+  arcs.forEach((a) => layerNames.add(a.layer || 'PDF_VECTORS'));
+
   const out = [
     '0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1015',
+    '9', '$INSUNITS', '70', String(insunits),
     '9', '$EXTMIN', '10', '0.0', '20', '0.0', '30', '0.0',
     '9', '$EXTMAX', '10', extW.toFixed(4), '20', extH.toFixed(4), '30', '0.0',
-    '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES',
+    '0', 'ENDSEC',
+    '0', 'SECTION', '2', 'TABLES',
+    '0', 'TABLE', '2', 'LAYER', '70', String(layerNames.size),
   ];
+  for (const name of layerNames) {
+    out.push('0', 'LAYER', '2', name, '70', '0', '62', '7', '6', 'CONTINUOUS');
+  }
+  out.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
+
   for (const l of lines) {
     out.push('0', 'LINE', '8', l.layer || 'PDF_VECTORS', '62', String(l.aci ?? 7), '370', String(l.lw ?? 25),
       '10', l.a.x.toFixed(4), '20', l.a.y.toFixed(4), '30', '0.0',
       '11', l.b.x.toFixed(4), '21', l.b.y.toFixed(4), '31', '0.0');
   }
   for (const poly of polylines) {
-    out.push('0', 'LWPOLYLINE', '8', 'PDF_VECTORS', '62', String(poly.aci ?? 7), '370', String(poly.lw ?? 25),
+    out.push('0', 'LWPOLYLINE', '8', poly.layer || 'PDF_VECTORS', '62', String(poly.aci ?? 7), '370', String(poly.lw ?? 25),
       '90', String(poly.pts.length), '70', poly.closed ? '1' : '0');
     poly.pts.forEach((p) => out.push('10', p.x.toFixed(4), '20', p.y.toFixed(4)));
   }

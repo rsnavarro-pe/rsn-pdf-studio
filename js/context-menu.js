@@ -88,7 +88,7 @@ function buildMenuItems(menu, scroller, closeMenu) {
     { sep: true },
     {
       label: 'Export Page to DXF',
-      action: () => exportPdfToDxf(state.pdfBytes.buffer, state.pdfName || 'drawing.pdf', 'single', state.currentPage, state.unitsPerPt, (m) => { document.getElementById('tool-hint').textContent = m; }),
+      action: () => exportPdfToDxf(state.pdfBytes.buffer, state.pdfName || 'drawing.pdf', 'single', state.currentPage, state.unitsPerPt, state.unit, (m) => { document.getElementById('tool-hint').textContent = m; }),
     },
     { label: 'Export Annotated PDF', action: exportAnnotatedPdf },
   ];
