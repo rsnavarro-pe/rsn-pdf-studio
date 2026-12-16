@@ -14,6 +14,17 @@ This logbook tracks bi-weekly upstream checks against the Open PDF Studio refere
 
 ## Release & Integration History
 
+### `v1.11.0` — 2026-12-15 (PDF→DXF Analytic Arc/Circle Reconstruction) — RSN-original, not from upstream sync
+- **Context:** gap analysis against AutoCAD's native "Import PDF" dialog found that `js/pdf-to-dxf.js` always flattened curves to straight-segment polylines, while the reverse-direction converters (`js/dxf-to-pdf.js`, `js/dwg-to-pdf.js`) already read/render true `ARC`/`CIRCLE` entities — the gap was specifically in the PDF→DXF export path, not the DXF model itself. This entry is an RSN addition independent of the `OpenAEC-Foundation/open-pdf-studio` upstream project; it is not expected to appear in a future upstream sync.
+- **Analytic arc/circle fitting (`js/pdf-to-dxf.js`):**
+  - Added `fitArcFromBezier()` — solves the circle center from the two endpoint tangents (perpendicular-bisector intersection) and verifies the fit (not merely assumes it) by checking equal radius at both endpoints and at the curve's true t=0.5 midpoint within a 1.5% tolerance, rejecting S-curves/inflections a 2-point check would miss.
+  - Added `arcAnglesForDxf()` to resolve correct CCW sweep direction per DXF's `ARC` convention (always swept CCW from start to end angle), using the curve's own midpoint to disambiguate.
+  - Added `mergeArcsToCircles()` to chain consecutive same-center/same-radius arcs — how AutoCAD/Civil3D-style PDF export typically draws a full circle, as four quarter-arc Bezier segments — into a single DXF `CIRCLE` when the combined sweep is ~360°, otherwise a combined `ARC`.
+  - `handleConstructPath()`'s curve branch now tries the arc fit first and falls back unchanged to the existing `sampleCubic()` polyline flattening on any non-circular or degenerate curve — no behavior change for non-arc geometry.
+  - `buildDxfAscii()` now emits true `ARC` (group codes 10/20/30/40/50/51) and `CIRCLE` (10/20/30/40) entities; `exportPagesGridDxf()` translates arc centers correctly for multi-page grid assembly.
+  - Verified with a standalone Node harness reproducing the kappa-constant Bezier construction AutoCAD/PDF generators use for circular arcs: single-quadrant arc recovery, 4-quadrant merge to `CIRCLE`, 2-quadrant merge to a 180° `ARC`, and correct rejection of a genuine S-curve and a degenerate/collinear cubic (19/19 checks passed).
+- **Not yet addressed (tracked as follow-on work, not part of this entry):** `$INSUNITS` DXF header variable is still unset; PDF Optional Content Groups (PDF-native "layers") are not yet mapped to a DXF `TABLES`/`LAYER` section — entities still reference fixed layer names (`PDF_VECTORS`, `PDF_TEXT`, etc.) with no formal table definitions.
+
 ### `v1.10.0` — 2026-12-15 (Style Painter & Persistent Defaults, Multi-Select & Grouping, Arbitrary Rotation & Arc Flip, Open-Circle Arrowheads, Print Page Tiling & DWFx Opening)
 - **Style Painter & Persistent Tool Defaults (`js/style-painter.js`, `js/markup-props.js`, `js/context-menu.js`, `index.html`):**
   - Added `Copy Style`, `Paste Style`, and interactive one-click `Paint` (`#btn-paint-style`) carrying over complete visual properties (stroke/fill colors, opacities, line width/style, font family/size/weight/opacity, arrowhead/cloud settings, and all 16 PDF blend modes).

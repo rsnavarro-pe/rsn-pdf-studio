@@ -1,6 +1,9 @@
 /**
  * Native PDF Vector & Text -> ASCII DXF (AutoCAD R2000/AC1015 compatible) exporter.
- * Supports color/lineweight preservation, scanned-PDF raster fallback, and multi-page grid assembly.
+ * Supports color/lineweight preservation, scanned-PDF raster fallback, multi-page grid assembly,
+ * and analytic ARC/CIRCLE reconstruction (PDF-native curves are flattened to Bezier segments by
+ * CAD/PDF generators, so each segment is tested against the known circular-arc Bezier construction
+ * and emitted as a true DXF ARC/CIRCLE instead of a polyline approximation when it fits).
  */
 import { triggerDownload } from './pdf-tools-org.js';
 import { extractRasterDxfEntities } from './dxf-raster.js';
@@ -40,7 +43,7 @@ export async function exportPdfToDxf(arrayBuffer, baseName, scope, currentPage, 
 async function exportPagesGridDxf(doc, OPS, scale, onStatus) {
   const cols = Math.ceil(Math.sqrt(doc.numPages));
   const gap = 36 * scale;
-  const allLines = [], allPolys = [], allTexts = [];
+  const allLines = [], allPolys = [], allTexts = [], allArcs = [];
   let maxExtW = 0, maxExtH = 0;
 
   let curX = 0, curY = 0, rowMaxH = 0;
@@ -52,6 +55,7 @@ async function exportPagesGridDxf(doc, OPS, scale, onStatus) {
     ext.lines.forEach((l) => allLines.push({ ...l, a: { x: l.a.x + curX, y: l.a.y - curY }, b: { x: l.b.x + curX, y: l.b.y - curY } }));
     ext.polylines.forEach((pl) => allPolys.push({ ...pl, pts: pl.pts.map((pt) => ({ x: pt.x + curX, y: pt.y - curY })) }));
     ext.texts.forEach((t) => allTexts.push({ ...t, x: t.x + curX, y: t.y - curY }));
+    ext.arcs.forEach((a) => allArcs.push({ ...a, center: { x: a.center.x + curX, y: a.center.y - curY } }));
 
     maxExtW = Math.max(maxExtW, curX + ext.w);
     maxExtH = Math.max(maxExtH, curY + ext.h);
@@ -60,12 +64,12 @@ async function exportPagesGridDxf(doc, OPS, scale, onStatus) {
     if (p % cols === 0) { curX = 0; curY += rowMaxH + gap; rowMaxH = 0; }
     else { curX += ext.w + gap; }
   }
-  return buildDxfAscii(maxExtW, maxExtH, allLines, allPolys, allTexts);
+  return buildDxfAscii(maxExtW, maxExtH, allLines, allPolys, allTexts, allArcs);
 }
 
 export async function pdfPageToDxf(page, OPS, scale = 1, onStatus = () => {}) {
   const data = await extractPageDxfData(page, OPS, scale, onStatus);
-  return buildDxfAscii(data.w, data.h, data.lines, data.polylines, data.texts);
+  return buildDxfAscii(data.w, data.h, data.lines, data.polylines, data.texts, data.arcs);
 }
 
 async function extractPageDxfData(page, OPS, scale, onStatus) {
@@ -73,7 +77,7 @@ async function extractPageDxfData(page, OPS, scale, onStatus) {
   const opList = await page.getOperatorList();
   const textContent = await page.getTextContent();
 
-  const lines = [], polylines = [], texts = [];
+  const lines = [], polylines = [], texts = [], rawArcs = [];
   let gs = { ctm: [1, 0, 0, 1, 0, 0], aci: 7, lw: 25 };
   const stack = [];
   let subpaths = [], curSub = [];
@@ -105,7 +109,16 @@ async function extractPageDxfData(page, OPS, scale, onStatus) {
         const p1 = subOp === OPS.curveTo2 ? p0 : transformScaled(gs.ctm, args[idx++], args[idx++], scale);
         const p2 = subOp === OPS.curveTo3 ? transformScaled(gs.ctm, args[idx], args[idx + 1], scale) : transformScaled(gs.ctm, args[idx++], args[idx++], scale);
         const p3 = transformScaled(gs.ctm, args[idx++], args[idx++], scale);
-        sampleCubic(p0, p1, p2, p3, 16).forEach((pt) => curSub.push(pt));
+        const arcFit = fitArcFromBezier(p0, p1, p2, p3);
+        if (arcFit) {
+          // This segment is (within tolerance) a true circular arc -- break the straight-segment
+          // subpath here, record the arc, and resume the polyline/line chain from the arc's endpoint.
+          finishSub(false);
+          rawArcs.push({ ...arcFit, aci: gs.aci, lw: gs.lw });
+          curSub.push(p3);
+        } else {
+          sampleCubic(p0, p1, p2, p3, 16).forEach((pt) => curSub.push(pt));
+        }
       } else if (subOp === OPS.closePath) { finishSub(true); }
       else if (subOp === OPS.rectangle) {
         finishSub(false);
@@ -142,16 +155,17 @@ async function extractPageDxfData(page, OPS, scale, onStatus) {
   }
 
   // Fallback for scanned PDFs with zero native vector paths
-  if (!lines.length && !polylines.length) {
+  if (!lines.length && !polylines.length && !rawArcs.length) {
     const raster = await extractRasterDxfEntities(page, scale, onStatus);
     lines.push(...raster.lines);
     if (!texts.length) texts.push(...raster.texts);
   }
 
-  return { w: vp.width * scale, h: vp.height * scale, lines, polylines, texts };
+  const arcs = mergeArcsToCircles(rawArcs);
+  return { w: vp.width * scale, h: vp.height * scale, lines, polylines, texts, arcs };
 }
 
-function buildDxfAscii(extW, extH, lines, polylines, texts) {
+function buildDxfAscii(extW, extH, lines, polylines, texts, arcs = []) {
   const out = [
     '0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1015',
     '9', '$EXTMIN', '10', '0.0', '20', '0.0', '30', '0.0',
@@ -172,6 +186,18 @@ function buildDxfAscii(extW, extH, lines, polylines, texts) {
     out.push('0', 'TEXT', '8', t.layer || 'PDF_TEXT', '62', String(t.aci ?? 7),
       '10', t.x.toFixed(4), '20', t.y.toFixed(4), '30', '0.0',
       '40', t.height.toFixed(4), '50', t.rot.toFixed(3), '1', t.text.replace(/\r?\n/g, ' '));
+  }
+  for (const a of arcs) {
+    if (a.type === 'CIRCLE') {
+      out.push('0', 'CIRCLE', '8', a.layer || 'PDF_VECTORS', '62', String(a.aci ?? 7), '370', String(a.lw ?? 25),
+        '10', a.center.x.toFixed(4), '20', a.center.y.toFixed(4), '30', '0.0',
+        '40', a.radius.toFixed(4));
+    } else {
+      out.push('0', 'ARC', '8', a.layer || 'PDF_VECTORS', '62', String(a.aci ?? 7), '370', String(a.lw ?? 25),
+        '10', a.center.x.toFixed(4), '20', a.center.y.toFixed(4), '30', '0.0',
+        '40', a.radius.toFixed(4),
+        '50', ((a.start * 180) / Math.PI).toFixed(3), '51', ((a.end * 180) / Math.PI).toFixed(3));
+    }
   }
   out.push('0', 'ENDSEC', '0', 'EOF');
   return out.join('\n') + '\n';
@@ -204,4 +230,91 @@ function sampleCubic(p0, p1, p2, p3, steps) {
     pts.push({ x: mt ** 3 * p0.x + 3 * mt ** 2 * t * p1.x + 3 * mt * t ** 2 * p2.x + t ** 3 * p3.x, y: mt ** 3 * p0.y + 3 * mt ** 2 * t * p1.y + 3 * mt * t ** 2 * p2.y + t ** 3 * p3.y });
   }
   return pts;
+}
+
+function normAngle(a) {
+  let x = a % (2 * Math.PI);
+  if (x < 0) x += 2 * Math.PI;
+  return x;
+}
+
+// DXF ARC entities are always swept counter-clockwise from the start angle to the end angle.
+// A Bezier segment can run either way, so pick whichever direction (p0->p3 or p3->p0, both CCW)
+// actually passes through the curve's own midpoint -- that is the real arc, regardless of winding.
+function arcAnglesForDxf(a0, a3, am) {
+  const n0 = normAngle(a0), n3 = normAngle(a3), nm = normAngle(am);
+  const ccwSweep = normAngle(n3 - n0);
+  const midCcw = normAngle(nm - n0);
+  return midCcw <= ccwSweep + 1e-6 ? { start: n0, end: n3 } : { start: n3, end: n0 };
+}
+
+// Cubic Beziers used by PDF generators (including AutoCAD/Civil3D's PDF export) to draw a circular
+// arc have a specific geometric signature: the tangent at each endpoint (p1-p0 and p3-p2) is
+// perpendicular to the radius at that point. That lets the circle's center be solved directly from
+// the two endpoint tangents, with no sampling -- then verified (not assumed) by checking both
+// endpoints and the curve's own midpoint sit on the same circle within tolerance.
+function fitArcFromBezier(p0, p1, p2, p3, tolFrac = 0.015) {
+  const t0x = p1.x - p0.x, t0y = p1.y - p0.y;
+  const t3x = p3.x - p2.x, t3y = p3.y - p2.y;
+  const len0 = Math.hypot(t0x, t0y), len3 = Math.hypot(t3x, t3y);
+  if (len0 < 1e-6 || len3 < 1e-6) return null; // degenerate control points -- not an arc
+
+  const n0x = -t0y / len0, n0y = t0x / len0;
+  const n3x = -t3y / len3, n3y = t3x / len3;
+  const denom = n0x * n3y - n0y * n3x;
+  if (Math.abs(denom) < 1e-9) return null; // parallel tangents -- straight-ish segment, not a usable arc
+
+  const dx = p3.x - p0.x, dy = p3.y - p0.y;
+  const s = (dx * n3y - dy * n3x) / denom;
+  const cx = p0.x + s * n0x, cy = p0.y + s * n0y;
+
+  const r0 = Math.hypot(p0.x - cx, p0.y - cy);
+  const r3 = Math.hypot(p3.x - cx, p3.y - cy);
+  if (r0 < 1e-6 || Math.abs(r0 - r3) / r0 > tolFrac) return null;
+
+  // Midpoint of the actual cubic curve at t=0.5 (Bernstein weights 0.125/0.375/0.375/0.125).
+  const midx = 0.125 * p0.x + 0.375 * p1.x + 0.375 * p2.x + 0.125 * p3.x;
+  const midy = 0.125 * p0.y + 0.375 * p1.y + 0.375 * p2.y + 0.125 * p3.y;
+  const rm = Math.hypot(midx - cx, midy - cy);
+  if (Math.abs(rm - r0) / r0 > tolFrac) return null; // rejects S-curves / inflections a 2-point check would miss
+
+  const a0 = Math.atan2(p0.y - cy, p0.x - cx);
+  const a3 = Math.atan2(p3.y - cy, p3.x - cx);
+  const am = Math.atan2(midy - cy, midx - cx);
+  const { start, end } = arcAnglesForDxf(a0, a3, am);
+  return { center: { x: cx, y: cy }, radius: (r0 + r3) / 2, start, end };
+}
+
+// AutoCAD/Civil3D-style PDF exports typically draw a full circle as four consecutive quarter-arc
+// Bezier segments. Chain consecutive same-center/same-radius arcs back into one entity, collapsing
+// to a DXF CIRCLE when the combined sweep is (within tolerance) a full 360 degrees.
+function mergeArcsToCircles(rawArcs, tolFrac = 0.015) {
+  const out = [];
+  let i = 0;
+  while (i < rawArcs.length) {
+    const chain = [rawArcs[i]];
+    let j = i + 1;
+    while (
+      j < rawArcs.length &&
+      Math.hypot(rawArcs[j].center.x - chain[0].center.x, rawArcs[j].center.y - chain[0].center.y) < chain[0].radius * tolFrac + 1e-6 &&
+      Math.abs(rawArcs[j].radius - chain[0].radius) / chain[0].radius < tolFrac
+    ) {
+      chain.push(rawArcs[j]);
+      j++;
+    }
+    const first = chain[0], last = chain[chain.length - 1];
+    if (chain.length > 1) {
+      let sweep = 0;
+      for (const a of chain) sweep += normAngle(a.end - a.start);
+      if (sweep > 2 * Math.PI - 0.05) {
+        out.push({ type: 'CIRCLE', center: first.center, radius: first.radius, aci: first.aci, lw: first.lw, layer: first.layer });
+      } else {
+        out.push({ type: 'ARC', center: first.center, radius: first.radius, start: first.start, end: last.end, aci: first.aci, lw: first.lw, layer: first.layer });
+      }
+    } else {
+      out.push({ type: 'ARC', ...first });
+    }
+    i = j;
+  }
+  return out;
 }
