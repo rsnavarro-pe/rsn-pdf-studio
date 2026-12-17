@@ -12,6 +12,7 @@ import { generateSamplePdfBytes } from './sample-pdf.js';
 import { initOverlay } from './overlay.js';
 import { exportAnnotatedPdf, exportTakeoffCsv } from './exporter.js';
 import { exportPdfToDxf } from './pdf-to-dxf.js';
+import { exportPdfToNativeDwg } from './pdf2dwg-bridge.js';
 import { initPdfTools } from './tools-ui.js';
 import { initContextMenu } from './context-menu.js';
 import { initSearch } from './search.js';
@@ -102,6 +103,15 @@ function bindFileEvents() {
   });
 
   document.getElementById('btn-export-pdf').addEventListener('click', exportAnnotatedPdf);
+  document.getElementById('btn-export-dwg')?.addEventListener('click', async () => {
+    if (!state.pdfBytes) return;
+    const hint = document.getElementById('tool-hint');
+    try {
+      await exportPdfToNativeDwg(state.pdfBytes, state.pdfName || 'drawing.pdf', state.currentPage, 'dwg', (msg) => { if (hint) hint.textContent = msg; });
+    } catch (err) {
+      if (hint) hint.textContent = `DWG export error: ${err?.message || 'Failed'}`;
+    }
+  });
   document.getElementById('btn-print-scale')?.addEventListener('click', openPrintModal);
   document.getElementById('btn-export-dxf').addEventListener('click', async () => {
     if (!state.pdfBytes) return;
