@@ -45,7 +45,6 @@
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">OPEN &amp; CREATE</div>
                   <label class="craft-dd-item" for="pdf-file-input" style="cursor:pointer"><span class="dd-ico" style="color:#60a5fa">📁</span>Open PDF / CAD (DWFx, DWG, DXF)… <kbd>Ctrl+O</kbd></label>
-                  <button id="btn-load-sample" type="button" class="craft-dd-item"><span class="dd-ico" style="color:#34d399">📐</span>Open Sample Floor Plan</button>
                   <button type="button" class="craft-dd-item" data-open-hub="CONVERT" data-hub-q="Blank PDF"><span class="dd-ico" style="color:#34d399">📄</span>New Blank PDF…</button>
                   <label class="craft-dd-item" for="project-file-input" style="cursor:pointer"><span class="dd-ico" style="color:#a78bfa">📂</span>Open Project (.rsn.json)</label>
                   <div class="craft-dd-group-title">COMBINE &amp; ORGANIZE</div>
@@ -81,7 +80,6 @@
                   <div class="craft-dd-group-title">WORKBENCH &amp; QUICK START</div>
                   <button type="button" class="craft-dd-item" data-wb-action="home"><span class="dd-ico" style="color:#60a5fa">⌂</span>Welcome Workbench Home</button>
                   <button type="button" class="craft-dd-item" data-open-hub="all"><span class="dd-ico" style="color:#818cf8">⚡</span>Open Full 18-Tool PDF Hub</button>
-                  <button type="button" class="craft-dd-item" onclick="document.getElementById('btn-load-sample').click()"><span class="dd-ico" style="color:#34d399">📐</span>Load Sample Floor Plan</button>
                   <div class="craft-dd-group-title">ORGANIZE &amp; OPTIMIZE</div>
                   <button type="button" class="craft-dd-item" data-open-hub="ORGANIZE"><span class="dd-ico" style="color:#4ade80">⊞</span>Organize, Merge &amp; Split Pages</button>
                   <button type="button" class="craft-dd-item" data-open-hub="OPTIMIZE"><span class="dd-ico" style="color:#fb923c">🗜</span>Compress, Grayscale &amp; Crop</button>
@@ -215,7 +213,7 @@
                   <button type="button" class="craft-dd-item" data-open-hub="CONVERT" data-hub-q="PDF to Images"><span class="dd-ico" style="color:#818cf8">🖼</span>PDF to PNG / JPG / TIFF / WebP / SVG</button>
                   <button type="button" class="craft-dd-item" data-open-hub="CONVERT" data-hub-q="PowerPoint"><span class="dd-ico" style="color:#fb923c">📑</span>PDF to PowerPoint (PPTX) &amp; Word (DOCX)</button>
                   <button type="button" class="craft-dd-item" data-open-hub="CAD" data-hub-q="PDF to AutoCAD"><span class="dd-ico" style="color:#2dd4bf">📐</span>PDF to AutoCAD DXF</button>
-                  <button type="button" class="craft-dd-item" data-open-hub="CAD" data-hub-q="Extract Tables"><span class="dd-ico" style="color:#38bdf8">📊</span>Extract PDF Tables to CSV</button>
+                  <button type="button" class="craft-dd-item" data-open-hub="CAD" data-hub-q="Extract Tables"><span class="dd-ico" style="color:#38bdf8">📊</span>PDF to CSV</button>
                 </div>
                 <div class="craft-dd-col">
                   <div class="craft-dd-group-title">CREATE &amp; OPTIMIZE PDF</div>
@@ -493,6 +491,18 @@
               <span>Show first page alone</span>
             </label>
 
+            <div class="layout-sec-label" style="margin-top:14px">ORIENTATION</div>
+            <div class="layout-btn-grid-2">
+              <button type="button" id="layout-btn-portrait" class="layout-choice-btn active" data-orientation="portrait">
+                <span class="layout-ico">▯</span>
+                <span>Portrait</span>
+              </button>
+              <button type="button" id="layout-btn-landscape" class="layout-choice-btn" data-orientation="landscape">
+                <span class="layout-ico">▭</span>
+                <span>Landscape</span>
+              </button>
+            </div>
+
             <div class="layout-sec-label" style="margin-top:14px">SPLIT VIEW</div>
             <div class="layout-btn-grid-3">
               <button type="button" id="split-btn-none" class="layout-split-btn active" data-split-mode="none">
@@ -622,7 +632,6 @@
                 </div>
                 <div class="craft-banner-pills">
                   <button type="button" class="craft-pill craft-pill-primary" data-open-hub="all">⚡ Open PDF Tool Hub</button>
-                  <button type="button" class="craft-pill" onclick="document.getElementById('btn-load-sample').click()">📐 Load Sample Floor Plan</button>
                   <button type="button" class="craft-pill" data-open-hub="dwg-to-pdf">🔄 DWG / DXF Converter</button>
                   <button type="button" class="craft-pill" data-open-hub="pipeline-pdf">⚙ Guided Workflows</button>
                 </div>

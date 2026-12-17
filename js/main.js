@@ -95,7 +95,7 @@ function bindFileEvents() {
     await openFiles(files);
   });
 
-  document.getElementById('btn-load-sample').addEventListener('click', async () => {
+  document.getElementById('btn-load-sample')?.addEventListener('click', async () => {
     clearWorkbenchForce();
     const bytes = await generateSamplePdfBytes(false);
     await loadPdfA(bytes.buffer, 'Sample_FloorPlan_RevA.pdf');

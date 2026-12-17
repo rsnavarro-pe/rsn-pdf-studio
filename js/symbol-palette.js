@@ -1,11 +1,11 @@
 /**
- * AEC Symbol Palette (NL IFC & NEN 1414), Modify/Clipboard & Snap Controls
+ * AEC Symbol Palette (IFC & NEN 1414), Modify/Clipboard & Snap Controls
  * Derived from Open PDF Studio (open-aec.com) Drawing Ribbon & Tool Palette
  */
 import { state, pushHistory, setTool, notify } from './state.js';
 
 export const AEC_SYMBOL_CATEGORIES = [
-  { id: 'ifc-const', name: 'NL IFC Construction', icon: '🏗', count: 53, color: '#3b82f6', items: [
+  { id: 'ifc-const', name: 'IFC Construction', icon: '🏗', count: 53, color: '#3b82f6', items: [
     { id: 'door-1', code: 'DR1', label: 'Single Swing Door', shape: 'door' },
     { id: 'door-2', code: 'DR2', label: 'Double Swing Door', shape: 'rect' },
     { id: 'win-1', code: 'WIN', label: 'Window Element', shape: 'rect' },
@@ -15,7 +15,7 @@ export const AEC_SYMBOL_CATEGORIES = [
     { id: 'north', code: 'N↑', label: 'North Arrow', shape: 'circle' },
     { id: 'elev-0', code: '±0.0', label: 'Elevation Datum', shape: 'diamond' },
   ]},
-  { id: 'nl-elec', name: 'NL Electrical', icon: '⚡', count: 58, color: '#eab308', items: [
+  { id: 'nl-elec', name: 'Electrical', icon: '⚡', count: 58, color: '#eab308', items: [
     { id: 'wcd-2', code: '2×WCD', label: 'Double Wall Socket (Earthed)', shape: 'circle' },
     { id: 'wcd-1', code: '1×WCD', label: 'Single Wall Socket', shape: 'circle' },
     { id: 'sw-1', code: 'SW1', label: 'Single Pole Switch', shape: 'circle' },
@@ -25,24 +25,24 @@ export const AEC_SYMBOL_CATEGORIES = [
     { id: 'db-mk', code: 'MK', label: 'Distribution Board / Meterkast', shape: 'rect' },
     { id: 'utp-data', code: 'DATA', label: 'Data / RJ45 Outlet', shape: 'triangle' },
   ]},
-  { id: 'nl-site', name: 'NL Construction Site', icon: '🚧', count: 4, color: '#f97316', items: [
+  { id: 'nl-site', name: 'Construction Site', icon: '🚧', count: 4, color: '#f97316', items: [
     { id: 'crane', code: 'CRN', label: 'Tower Crane Radius', shape: 'circle' },
     { id: 'gate', code: 'GATE', label: 'Site Access Gate', shape: 'rect' },
     { id: 'laydown', code: 'MAT', label: 'Material Storage Zone', shape: 'rect' },
     { id: 'muster', code: 'ASM', label: 'Assembly / Muster Point', shape: 'diamond' },
   ]},
-  { id: 'nl-san', name: 'NL Sanitary', icon: '🚿', count: 4, color: '#06b6d4', items: [
+  { id: 'nl-san', name: 'Sanitary', icon: '🚿', count: 4, color: '#06b6d4', items: [
     { id: 'wc', code: 'WC', label: 'Wall-Hung WC', shape: 'rect' },
     { id: 'sink', code: 'WB', label: 'Washbasin', shape: 'circle' },
     { id: 'shower', code: 'SHW', label: 'Shower Drain Zone', shape: 'rect' },
     { id: 'fdrain', code: 'FD', label: 'Floor Gullies / Drain', shape: 'circle' },
   ]},
-  { id: 'nl-kit', name: 'NL Kitchen', icon: '🍳', count: 3, color: '#14b8a6', items: [
+  { id: 'nl-kit', name: 'Kitchen', icon: '🍳', count: 3, color: '#14b8a6', items: [
     { id: 'ksink', code: 'KSK', label: 'Kitchen Sink Unit', shape: 'rect' },
     { id: 'cook', code: '4×CK', label: 'Induction Cooktop', shape: 'rect' },
     { id: 'fridge', code: 'KK', label: 'Refrigerator / Freezer', shape: 'rect' },
   ]},
-  { id: 'nen-fire', name: 'NL NEN 1414 — Fire Protection', icon: '🔥', count: 35, color: '#ef4444', items: [
+  { id: 'nen-fire', name: 'Fire Protection', icon: '🔥', count: 35, color: '#ef4444', items: [
     { id: 'bmc', code: 'BMC', label: 'Fire Alarm Control Panel', shape: 'rect' },
     { id: 'mcp', code: 'HM', label: 'Manual Call Point (Handmelder)', shape: 'rect' },
     { id: 'sd-opt', code: 'RM', label: 'Optical Smoke Detector', shape: 'circle' },
@@ -50,35 +50,35 @@ export const AEC_SYMBOL_CATEGORIES = [
     { id: 'fdamp', code: 'BK', label: 'Fire Damper (Brandklep)', shape: 'diamond' },
     { id: 'wbdbo', code: '60′', label: 'WBDBO 60 min Compartment Line', shape: 'diamond' },
   ]},
-  { id: 'nen-ext', name: 'NL NEN 1414 — Extinguishing Systems', icon: '🧯', count: 8, color: '#dc2626', items: [
+  { id: 'nen-ext', name: 'Extinguishing Systems', icon: '🧯', count: 8, color: '#dc2626', items: [
     { id: 'slang', code: 'BSL', label: 'Fire Hose Reel (Brandslanghaspel)', shape: 'circle' },
     { id: 'ext-p', code: 'BLUS', label: 'Portable Fire Extinguisher', shape: 'rect' },
     { id: 'ext-co2', code: 'CO2', label: 'CO2 Extinguisher', shape: 'rect' },
     { id: 'dry-r', code: 'DBV', label: 'Dry Riser Inlet (Droge Blusleiding)', shape: 'diamond' },
   ]},
-  { id: 'nen-door', name: 'NL NEN 1414 — Doors', icon: '🚪', count: 10, color: '#ea580c', items: [
+  { id: 'nen-door', name: 'Doors', icon: '🚪', count: 10, color: '#ea580c', items: [
     { id: 'fd-30', code: 'BD30', label: 'Fire Door 30 min (Zelfsluitend)', shape: 'door' },
     { id: 'fd-60', code: 'BD60', label: 'Fire Door 60 min', shape: 'door' },
     { id: 'em-exit', code: 'NOOD', label: 'Panic Bar Emergency Exit', shape: 'rect' },
     { id: 'mag-h', code: 'KLEEF', label: 'Magnetic Door Holder', shape: 'circle' },
   ]},
-  { id: 'nen-emlight', name: 'NL NEN 1414 — Emergency Lighting', icon: '🏃', count: 12, color: '#16a34a', items: [
+  { id: 'nen-emlight', name: 'Emergency Lighting', icon: '🏃', count: 12, color: '#16a34a', items: [
     { id: 'exit-l', code: '←🏃', label: 'Escape Route Sign Left', shape: 'rect' },
     { id: 'exit-r', code: '🏃→', label: 'Escape Route Sign Right', shape: 'rect' },
     { id: 'exit-d', code: '🏃↓', label: 'Escape Route Sign Down', shape: 'rect' },
     { id: 'nv-arm', code: 'NV', label: 'Anti-Panic Luminaire', shape: 'circle' },
   ]},
-  { id: 'nen-smoke', name: 'NL NEN 1414 — Smoke/Heat Extraction', icon: '💨', count: 16, color: '#9333ea', items: [
+  { id: 'nen-smoke', name: 'Smoke/Heat Extraction', icon: '💨', count: 16, color: '#9333ea', items: [
     { id: 'rwa-d', code: 'RWA', label: 'Smoke & Heat Exhaust Vent', shape: 'rect' },
     { id: 'hd-th', code: 'TM', label: 'Thermal / Heat Detector', shape: 'circle' },
     { id: 'scurt', code: 'RS', label: 'Smoke Curtain (Rookscherm)', shape: 'diamond' },
     { id: 'efan', code: 'RV', label: 'Smoke Extract Fan', shape: 'circle' },
   ]},
-  { id: 'nen-vent', name: 'NL NEN 1414 — Ventilation', icon: '🌀', count: 1, color: '#0284c7', items: [
+  { id: 'nen-vent', name: 'Ventilation', icon: '🌀', count: 1, color: '#0284c7', items: [
     { id: 'sup-air', code: 'TOEV', label: 'Supply Air Diffuser', shape: 'circle' },
     { id: 'ret-air', code: 'AFV', label: 'Exhaust / Return Grille', shape: 'rect' },
   ]},
-  { id: 'nen-water', name: 'NL NEN 1414 — Water/Sprinkler', icon: '💧', count: 19, color: '#2563eb', items: [
+  { id: 'nen-water', name: 'Water/Sprinkler', icon: '💧', count: 19, color: '#2563eb', items: [
     { id: 'sprk', code: 'SPK', label: 'Sprinkler Head', shape: 'circle' },
     { id: 'mvalve', code: 'HAF', label: 'Main Stop Valve (Hoofdafsluiter)', shape: 'diamond' },
     { id: 'hydr', code: 'BKR', label: 'Underground Fire Hydrant', shape: 'circle' },
