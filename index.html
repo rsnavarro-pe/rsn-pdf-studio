@@ -62,6 +62,7 @@
                   <button id="btn-save-project" type="button" class="craft-dd-item" disabled><span class="dd-ico" style="color:#a78bfa">📦</span>Save Project (.rsn.json)</button>
                   <button id="btn-export-dxf" type="button" class="craft-dd-item" disabled><span class="dd-ico" style="color:#2dd4bf">📐</span>Export Current Page to DXF</button>
                   <button id="btn-export-csv" type="button" class="craft-dd-item" disabled><span class="dd-ico" style="color:#38bdf8">📊</span>Export Takeoff CSV</button>
+                  <button id="btn-export-punchlist" type="button" class="craft-dd-item" disabled><span class="dd-ico" style="color:#f59e0b">📋</span>Export Punch List CSV</button>
                   <button id="btn-print-scale" type="button" class="craft-dd-item" disabled><span class="dd-ico" style="color:#e5e7eb">🖨</span>Print Drawing to Scale… <kbd>Ctrl+P</kbd></button>
                   <div class="craft-dd-group-title">CLOSE</div>
                   <button id="btn-file-close" type="button" class="craft-dd-item" disabled><span class="dd-ico" style="color:#fbbf24">✕</span>Close Document <kbd>Ctrl+W</kbd></button>
@@ -463,6 +464,11 @@
                 </div>
               </div>
               <input id="symbol-search" type="search" placeholder="Search symbols (IFC, Electrical, NEN 1414)..." autocomplete="off" />
+              <div style="display:flex;gap:4px">
+                <button type="button" id="btn-export-toolchest" class="btn btn-secondary btn-sm" style="flex:1" title="Export Custom Tool Chest (.json)">📤 Export Chest</button>
+                <label class="btn btn-secondary btn-sm" for="toolchest-file-input" style="flex:1;text-align:center;cursor:pointer" title="Import Tool Chest (.json)">📥 Import Chest</label>
+                <input id="toolchest-file-input" type="file" accept=".json,application/json" hidden />
+              </div>
             </div>
             <div id="symbol-palette-list" class="symbol-palette-list"></div>
           </div>
@@ -747,6 +753,33 @@
             <div class="doc-meta-row"><span>Page Size</span><strong id="doc-info-size">-</strong></div>
             <div class="doc-meta-row"><span>Total Markups</span><strong id="annot-info-total">0</strong></div>
             <div class="doc-meta-row"><span>On Page</span><strong id="annot-info-page">0 (page 1)</strong></div>
+          </div>
+        </details>
+        <details class="prop-section" open>
+          <summary class="prop-summary"><span>Review &amp; Punch List</span></summary>
+          <div class="prop-body">
+            <div class="prop-row">
+              <label for="prop-status">Status</label>
+              <select id="prop-status" disabled>
+                <option value="Open">Open</option>
+                <option value="In Review">In Review</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+            <div class="prop-row">
+              <label for="prop-author">Author</label>
+              <input id="prop-author" type="text" value="RSN Engineer" placeholder="Author name" />
+            </div>
+            <div class="prop-row">
+              <label for="prop-assignee">Assignee</label>
+              <input id="prop-assignee" type="text" placeholder="Assign to..." disabled />
+            </div>
+            <div class="prop-row">
+              <label for="prop-due-date">Due Date</label>
+              <input id="prop-due-date" type="date" disabled />
+            </div>
           </div>
         </details>
         <details class="prop-section" id="props-card" open>

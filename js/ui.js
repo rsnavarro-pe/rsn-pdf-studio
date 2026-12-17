@@ -14,6 +14,7 @@ import { isWorkbenchForced, isInspectorCollapsed } from './workbench-ui.js';
 import { hasZoomHistory } from './pdf-engine.js';
 import { renderLayoutViews } from './layout-view.js';
 import { syncDocAndAnnotationInspector } from './symbol-palette.js';
+import { syncPunchListProps } from './punch-list.js';
 import { getSelectedIds } from './markup-arrange.js';
 import { syncStyleButtons } from './style-painter.js';
 
