@@ -391,6 +391,28 @@ body.pdf-grid #page-stage::after {
 .dm-field select, .dm-field input { padding: 4px 6px; background: var(--bg-workspace); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: 4px; }
 .dm-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .dm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+/* Visual Stamp Picker Drawer */
+.stamp-picker-panel {
+  position: fixed; top: 52px; left: 268px; bottom: 28px; width: 256px; z-index: 8500;
+  background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border-subtle);
+  border-radius: 8px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); display: flex; flex-direction: column; padding: 12px; gap: 8px;
+}
+.stamp-picker-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.stamp-picker-sub { font-size: 11.5px; color: var(--text-muted); line-height: 1.35; }
+.stamp-picker-body { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-right: 4px; }
+.stamp-grp-title { font-size: 11px; font-weight: 700; letter-spacing: 0.7px; color: var(--text-muted); margin-top: 6px; }
+.stamp-pick-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 6px 10px; border-radius: 5px; border: 1.5px solid var(--st-col); background: color-mix(in srgb, var(--st-col) 12%, transparent);
+  color: var(--st-col); font-weight: 700; font-size: 11.5px; cursor: pointer; text-align: center;
+}
+.stamp-pick-btn .st-sub { font-size: 9px; font-weight: 500; opacity: 0.85; }
+.stamp-pick-btn.stamp-kind-chevron {
+  background: var(--st-col); color: #fff; border: none;
+  clip-path: polygon(12px 0%, 100% 0%, 100% 100%, 12px 100%, 0% 50%);
+  padding-left: 18px;
+}
+.stamp-pick-btn.active { outline: 2px solid #fff; outline-offset: 1px; }
 .canvas-scroller.space-pan { cursor: grab !important; }
 .canvas-scroller.space-pan:active { cursor: grabbing !important; }
 body.style-paint-cursor #overlay-svg { cursor: crosshair !important; }

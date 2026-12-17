@@ -27,6 +27,7 @@ import { initSymbolPalette } from './symbol-palette.js';
 import { initDocManager, openFiles } from './doc-manager.js';
 import { initPunchListProps } from './punch-list.js';
 import { initQuickPdfTools } from './pdf-quick-tools.js';
+import { initStampPicker } from './stamp-picker.js';
 import { initViewportPrefs } from './viewport-prefs.js';
 import { initStylePainter } from './style-painter.js';
 import { initMarkupArrange, groupSelected, ungroupSelected, shiftZOrder } from './markup-arrange.js';
@@ -57,6 +58,7 @@ async function init() {
   initDocManager();
   initPunchListProps();
   initQuickPdfTools();
+  initStampPicker();
   initViewportPrefs(document.getElementById('canvas-scroller'), renderCurrentPage, fitPageWidth, fitWholePage);
   initWorkbenchUI(async () => {
     if (!state.pdfBytes) {
