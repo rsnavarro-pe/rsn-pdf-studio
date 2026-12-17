@@ -6,6 +6,7 @@ import { state, setTool, notify } from './state.js';
 
 const RAIL_TOOLS = [
   { id: 'organize', label: 'Organize pages', desc: 'Page grid · Rotate · Delete · Split & Extract', icon: '⊞', color: '#4ade80', cat: 'edit', hubFilter: 'ORGANIZE', hubQ: 'Split' },
+  { id: 'extract', label: 'Extract pages', desc: 'Extract selected pages into a new PDF', icon: '📄', color: '#34d399', cat: 'edit', actionId: 'btn-extract-pages' },
   { id: 'comments', label: 'Add comments', desc: 'Sticky note · Highlight · Multi-leader Callout', icon: '💬', color: '#facc15', cat: 'edit', canvasTool: 'callout' },
   { id: 'edit', label: 'Edit a PDF', desc: 'Auto-detect font, size & opacity to fix typos in place', icon: '✎', color: '#34d399', cat: 'edit', canvasTool: 'edittext' },
   { id: 'draw', label: 'Draw & Shapes', desc: 'Pen · Highlighter · Eraser · Polyline · Polygon · Ellipse', icon: '✏', color: '#a78bfa', cat: 'edit', canvasTool: 'pen' },
